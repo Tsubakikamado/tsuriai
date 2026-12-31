@@ -61,7 +61,7 @@
         else { const f = l.dir === 'snow' ? Math.hypot(x[0], x[2]) : 1, [u1, v1, w1] = own(way[l.dir], l.q1 * f), [u2, v2, w2] = own(way[l.dir], l.q2 * f); lines.push({ u1, u2, v1, v2, w1, w2 }); }
       }
       const EA = b.E * b.A * 1e2, onlyPulls = hinge[0] && hinge[1], G = b.G || b.E / 2.6; // GPa·cm² → kN, GPa·cm⁴ → kN·m²
-      return { i, a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
+      return { i, ...(b.only ? { only: true } : {}), a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
     });
     for (const n of nodes) n.turns = n.rigid || comps.some((c, k) => c > 2 && (n.hold[k] || n.spring[k] > 0 || n.load[k])); // a joint where every bar is hinged has no rotation of its own
     return { nodes, bars, three, comps, nc, keys: three ? KEYS3 : KEYS2, floors: (s.floors || []).map((y) => floor(nodes, y, three)).filter(Boolean) };

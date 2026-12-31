@@ -8,7 +8,7 @@ Tsuriai works out structures of straight bars, in 2D and 3D: beams, frames and t
 
 > **For teaching.** It is for learning and for checking exercises. Do not use it to design structures that will be built.
 
-This manual is also inside the program: press **F1**. It opens at the part about the step you are in, and you can keep working with it in view.
+This manual is also inside the program: press **F1**. It opens at the part about what you are doing, and you can keep working with it in view.
 
 ## Your first beam
 
@@ -19,7 +19,7 @@ A 6 m beam with 10 kN/m. It takes five minutes and shows you the whole path.
 1. Press **New**, choose **Blank** in the plane (2D) and press OK. The **Bar** tool is already chosen.
 2. Click a point of the grid, move the mouse to the right until it reads **6 m** and click again. Press **Esc** to finish.
 3. Press **Support**. Above the drawing, choose the triangle (**Pin**) and click the left end. Choose the triangle on wheels (**Roller**) and click the right end.
-4. On the left, go to **Loads**. Press **Line load**, leave 10 kN/m downwards and click the bar.
+4. Press **Line load**, leave 10 kN/m downwards and click the bar.
 5. Press **Run** or **F5**.
 
 You should get:
@@ -30,17 +30,17 @@ You should get:
 | Largest moment, at the centre | 45 kN·m | q·L²/8 |
 | Deflection at the centre (IPE 300) | 9.88 mm | 5·q·L⁴/384·E·I, plus a little from shear |
 
-Move the mouse along the bar to read the forces and the deflection at any point. To read the whole calculation, go to **Report** and press **Solution**.
+Move the mouse along the bar to read the forces and the deflection at any point. To read the whole calculation, press **Solution**, the button of the sheet with a δ.
 
 ## The window
 
 ![Parts of the window](img/en-ventana.webp)
 
-- **Steps**, on the left: Model, Loads, Combinations, Analysis, Results, Concrete and Report. Each one shows its tools at the top. Go back and forth as you like.
-- **Coloured dot on Analysis**: orange, it has to be run; green, solved; red, the structure cannot be solved.
+- **Toolbars**, at the top: the first has the files, **Run** and the views of the results; the second, what you need to draw, load and define. Leave the mouse on a button to see its name. If you would rather read them, tick **View > Text on the buttons**.
+- **Tabs**, at the bottom: Model, Combinations, Concrete and Report. On a phone there is one for each step, and each one shows its tools.
 - **Options bar**, under the tools: what the tool in your hand is about to place, such as the value of a load.
-- **Model**: load cases, combinations and sections. Press a section to select all its bars.
-- **Two drawing windows**: each one shows what you choose in its header. The one with the blue line is active, and it is the one that changes when you press a result. The square button enlarges it and the camera saves a picture.
+- **Model**, on the left: a tree with load cases, combinations, sections and floors. A click chooses what is shown; a double click edits it. Press a section to select all its bars.
+- **Two drawing windows**: each one shows what you choose in its header. The one with the blue header is active, and it is the one that changes when you press a result. The square button enlarges it and the camera saves a picture.
 - **Properties**, on the right: the data of whatever is selected.
 - **Tables**, at the bottom: the results in numbers. The first tab, **Output**, is the log of each run.
 
@@ -61,6 +61,8 @@ Two bars that cross without a joint at the crossing **are not connected**. To co
 **Hinges.** Click a joint to hinge every bar that meets there. To release only one, select the bar and tick **Hinge at A** or **at B**.
 
 **Sections.** In **Sections** you add IPE, HEA and HEB profiles, rectangles, tubes, boxes or one with your own values. To change the section of a bar, select it and choose another in Properties. If you select several, they all change.
+
+**Ties.** Tick **Only works in tension** in the properties of the bar. If it is compressed it goes slack, and the program solves again without it until everything agrees. The slack ones are drawn dashed.
 
 **Replicate.** Select some bars and press **Replicate** to copy them with their supports and loads.
 
@@ -94,7 +96,7 @@ In level bars, the depth of the section is vertical.
 
 ### Combinations
 
-You define them, in the **Combinations** step. A new model brings none, and until there are some the results are shown for each load case.
+You define them, in the **Combinations** tab. A new model brings none, and until there are some the results are shown for each load case.
 
 ![The combinations page](img/en-combinaciones.webp)
 
@@ -117,13 +119,14 @@ In **Earthquake** you add one in X or in Z. Each one is another load case.
 
 - **Spectrum.** Choose the shape of EN 1998-1, design or elastic, and write its numbers, or paste your own table of periods and accelerations. **Fill in the ground with** sets S and the periods that code recommends; your national annex may give others.
 - **Mass.** Say how much of each load case has mass, for example 1 of the dead load and 0.3 of the live load. What pushes down counts. It is gathered at the joints and only moves across.
+- **Eccentricity.** With rigid floors in 3D, it twists each storey by its force times that part of its width. This is the accidental eccentricity.
 - **Sum of modes.** CQC allows for two similar modes going together. SRSS takes them apart.
 
-After running, the log gives the mass, the main period and the base shear. The table **Earthquake modes** says how much mass each mode moves, and in **Vibration** you can watch them.
+After running, the log gives the mass, the main period and the base shear. The **Drift** table gives how much each storey leans, with the earthquake already multiplied by q. The table **Earthquake modes** says how much mass each mode moves, and in **Vibration** you can watch them.
 
 An earthquake gives largest values without a sign. That is why each result has two curves, one adding the earthquake and one taking it away, and the checks try the signs. In the combinations, give 1 to the earthquake in one direction and the factor you want to the other, for example 0.3.
 
-With the design spectrum, the movements come out divided by q. In second order, the earthquake is added as worked out in first order.
+Crossed ties are counted in pairs: one goes slack and the other takes all the force. With the design spectrum, the movements come out divided by q. In second order, the earthquake is added as worked out in first order.
 
 ## Analysis
 
@@ -165,7 +168,7 @@ It lacks supports or has too many hinges. In Properties, with nothing selected, 
 
 **Tables.** Press a row to select its bar or joint. **Copy** takes it to a spreadsheet and **CSV** saves it.
 
-## Concrete
+## Concrete and steel
 
 ![Concrete section window](img/en-hormigon.webp)
 
@@ -188,6 +191,17 @@ It lacks supports or has too many hinges. In Properties, with nothing selected, 
 **Slender columns.** If a bar passes the slenderness limit, the program tells you. You have two ways: work in second order, or use the **Slender column** tab with its buckling length. Do not use both at once, because you would count the effect twice.
 
 **Prestress.** Enter the stress of the tendons **after losses**: the program does not work them out. When you press OK, the load case **Prestress (P)** is made, and you add it to your combinations with the factor you want. The path is set in the properties of each bar: how far the tendons rise at the ends and in the middle. The diagrams show only the prestress forces that come from the restraints; the check also counts the rest.
+
+### Steel
+
+In **Define > Steel check** you write γM0, γM1 and the yield strength of each section. **Fill in with** puts in the nominal value of steels S235 to S460. The **Design check** view then colours each bar, and the **Steel** table gives the detail:
+
+- **Strength:** axial force, both moments and shear together, at every point, by the class of the section.
+- **Buckling:** about both axes and lateral-torsional, with the interaction of method 2 in annex B.
+- **Buckling lengths:** the length of the bar times a factor β, which you change in its properties. If a column is drawn in several stretches, raise it so that it covers the whole height.
+- **C₁:** it is 1, which is on the safe side. With a moment that changes a lot along the bar you can raise it.
+
+Above 1, the bar fails the check.
 
 ## Solution and report
 
@@ -247,7 +261,8 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 ## What it does not do
 
 - There are no slabs, walls, cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
-- For earthquakes there is no vertical part, no accidental eccentricity and no check of the drift between storeys.
+- For earthquakes there is no vertical part and no analysis in time with accelerograms.
 - The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
-- It applies no code for you. Only concrete is checked, with the laws of EN 1992-1-1:2004 and your factors.
+- It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
 - In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.
+- In steel it does not check torsion, shear buckling of the web, concentrated loads or joints.

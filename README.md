@@ -2,7 +2,7 @@
 
 **Frame analysis in 2D and 3D in your browser, with the whole solution worked out by hand.**
 
-![Drawing a frame, copying it in depth and running it in 3D, a building with its stresses in colour on the bars, its deflected shape and its buckling shape, a train crossing a viaduct while its bending moments change, a concrete section that follows the mouse, and the calculation report](docs/tsuriai.gif)
+![Drawing a frame, copying it in depth and running it in 3D, a building with its stresses in colour on the bars, its deflected shape and its buckling shape, its steel check, a train crossing a viaduct while its bending moments change, a concrete section that follows the mouse, and the calculation report](docs/tsuriai.gif)
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
@@ -13,7 +13,7 @@
 Nothing to install and nothing is sent anywhere. It also works offline: download `index.html` and double-click it. English and Spanish.
 
 > [!WARNING]
-> Tsuriai is for learning and for checking exercises. **It is not for designing real structures.** Concrete sections are checked with the laws of EN 1992-1-1:2004 and the factors you enter. Nothing else is checked.
+> Tsuriai is for learning and for checking exercises. **It is not for designing real structures.** Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005 and the factors you enter. Nothing else is checked.
 
 Many programs give you the diagrams. Tsuriai also shows how to get there: it writes out the force method with the numbers of *your* structure.
 
@@ -31,13 +31,15 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Slender columns** | Slenderness of every compressed concrete bar and its limit, and the model column of EN 1992-1-1:2004 (5.8.6): what the section gives against what the axial force asks for once the column has moved. |
 | **Prestress** | Straight or parabolic tendons in each bar, with their forces from the restraints. You enter the stress after losses. |
 | **Concrete check** | Every concrete bar against its forces, in colour and in a table: how much of its strength is used, where and in which combination. |
+| **Steel check** | EN 1993-1-1:2005: class of the section, strength with both moments, axial force and shear, buckling about both axes and **lateral-torsional buckling**, bar by bar and in colour. You enter the yield strength, the partial factors and the buckling lengths. |
+| **Ties** | Bars that only pull. Slack ones are found and left out, also in second order. |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
 | **Load combinations** | You write them, in a table like a spreadsheet, or let the program put them together from **your own** γ and ψ factors (ultimate, characteristic, frequent, quasi-permanent, seismic). Mark the loads that never act together, such as wind from each side. You choose which ones enter the **envelope**. None come filled in, and no code is applied for you. |
 | **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
 | **Results** | Axial force, shear and moment both ways, torsion, deflected shape, reactions and **stress**, in colour on the surface of the bars. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Rigid floors** | Tick a level and its joints move across as a single body: two shifts and a turn. Solved by both methods, like everything else. |
-| **Earthquakes** | **Response spectrum**, in either direction. Write the numbers of the EN 1998-1 curve or paste your own table, and say how much of each load has mass. It gives the periods, the mass each mode moves and the base shear, and adds up the modes with **CQC** or SRSS. The result joins your combinations with both signs. |
+| **Earthquakes** | **Response spectrum**, in either direction. Write the numbers of the EN 1998-1 curve or paste your own table, and say how much of each load has mass. It gives the periods, the mass each mode moves, the base shear and the **drift** of each storey, with accidental eccentricity if you want it, and adds up the modes with **CQC** or SRSS. The result joins your combinations with both signs. |
 | **Buckling** | Load factor and shape of the first three modes. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
 | **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. Light or dark drawing background. |
@@ -80,6 +82,8 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | An ordinary finite element mesh, 24 pieces in each bar, 14 space frames in second order: movements and moments | within 7 parts in 100 000 |
 | Known formulas: a mass on a cantilever and two equal storeys under a spectrum; a rigid floor on two columns | the same |
 | Response spectrum worked out again with numpy and scipy, 5 buildings of up to 8 storeys, with and without rigid floors: periods, mass, base shear, movements and forces | within 4 parts in 100 000; with rigid floors, 1 part in 10¹² |
+| Published tables of rolled profiles: plastic moduli and warping constant | within 0.6 % |
+| Two published SOFiSTiK benchmarks (DCE-EN15 and DCE-EN29): critical moment, slendernesses and strengths | within 0.3 % |
 | Known formulas: concrete block of a rectangle, cracked section, prestressed beams of one and two spans | the same |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
@@ -91,7 +95,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part, no accidental eccentricity, no drift check. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. No slabs or walls.
+Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part and no accelerograms. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. No slabs or walls.
 
 ## Working on it
 
@@ -111,6 +115,8 @@ node --test
 | `src/moving.js` | influence lines and trains |
 | `src/second.js` | second order |
 | `src/modes.js` | buckling and vibration |
+| `src/steel.js` | steel bars after EN 1993-1-1 |
+| `src/ties.js` | bars that only pull |
 | `src/quake.js` | earthquakes by response spectrum |
 | `src/dxf.js` | reads DXF drawings |
 | `src/draw.js`, `src/draw3.js` | the drawing, as SVG, in the plane and in space |

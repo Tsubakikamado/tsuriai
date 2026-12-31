@@ -20,5 +20,9 @@
       return { thin, bend, shear: shear.ratio < 0 ? null : shear, ratio: Math.max(bend.ratio, shear.ratio) };
     });
   }
-  root.Checks = { bars };
+  // how much each storey leans: [{ from, to (heights), h, x: [drift (m), bar], z: … }], the largest of its columns. results: [r], with an earthquake inside if they have one
+  function drift(results) {
+    const m = results[0].model, two = m.three ? [0, 2] : [0], out = new Map(); m.bars.forEach((b, i) => { if (Math.abs(b.ex[1]) < 0.99) return; const ys = [m.nodes[b.a].y, m.nodes[b.b].y].sort((p, q) => p - q), k = ys.map((v) => v.toFixed(3)).join(); if (!out.has(k)) out.set(k, { from: ys[0], to: ys[1], h: ys[1] - ys[0], x: [0, i], z: [0, i] }); const o = out.get(k); for (const r of results) two.forEach((c, q) => { const j = m.comps.indexOf(c), base = r.still || r, v = Math.abs(base.d[b.b][j] - base.d[b.a][j]) + (r.sway && r.sway.drift[i] ? r.sway.drift[i][q] : 0), key = c ? 'z' : 'x'; if (v > o[key][0]) o[key] = [v, i]; }); }); return [...out.values()].sort((a, b) => b.to - a.to);
+  }
+  root.Checks = { bars, drift };
 })(typeof module === 'object' && module.exports ? module.exports : window);

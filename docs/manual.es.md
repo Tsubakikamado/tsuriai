@@ -8,7 +8,7 @@ Tsuriai calcula estructuras de barras rectas, en 2D y en 3D: vigas, pórticos y 
 
 > **Uso docente.** Sirve para aprender y para comprobar ejercicios. No vale para calcular estructuras que se vayan a construir.
 
-Este manual también está dentro del programa: pulsa **F1**. Se abre por el apartado del paso en el que estás y puedes seguir trabajando con él a la vista.
+Este manual también está dentro del programa: pulsa **F1**. Se abre por el apartado de lo que estás haciendo y puedes seguir trabajando con él a la vista.
 
 ## Tu primera viga
 
@@ -19,7 +19,7 @@ Una viga de 6 m con 10 kN/m. Son cinco minutos y ves todo el recorrido.
 1. Pulsa **Nuevo**, elige **En blanco** en el plano (2D) y acepta. La herramienta **Barra** ya está elegida.
 2. Haz clic en un punto de la cuadrícula, mueve el ratón hacia la derecha hasta que marque **6 m** y haz clic otra vez. Pulsa **Esc** para terminar.
 3. Pulsa **Apoyo**. Arriba, elige el triángulo (**Articulado**) y haz clic en el extremo izquierdo. Elige el triángulo con ruedas (**Carrito**) y haz clic en el derecho.
-4. A la izquierda, pasa a **Cargas**. Pulsa **Repartida**, deja 10 kN/m hacia abajo y haz clic en la barra.
+4. Pulsa **Repartida**, deja 10 kN/m hacia abajo y haz clic en la barra.
 5. Pulsa **Ejecutar** o **F5**.
 
 Tiene que salir:
@@ -30,17 +30,17 @@ Tiene que salir:
 | Momento máximo, en el centro | 45 kN·m | q·L²/8 |
 | Flecha en el centro (IPE 300) | 9,88 mm | 5·q·L⁴/384·E·I, más un poco por el cortante |
 
-Pasa el ratón por la barra y verás los esfuerzos y la flecha de cada punto. Para leer el cálculo entero, ve a **Memoria** y pulsa **Resolución**.
+Pasa el ratón por la barra y verás los esfuerzos y la flecha de cada punto. Para leer el cálculo entero, pulsa **Resolución**, el botón de la hoja con una δ.
 
 ## La ventana
 
 ![Partes de la ventana](img/es-ventana.webp)
 
-- **Pasos**, a la izquierda: Modelo, Cargas, Combinaciones, Análisis, Resultados, Hormigón y Memoria. Cada paso enseña arriba sus herramientas. Puedes ir y volver cuando quieras.
-- **Punto de color en Análisis**: naranja, falta ejecutar; verde, calculado; rojo, la estructura no se puede resolver.
+- **Barras de herramientas**, arriba: la primera tiene los archivos, **Ejecutar** y las vistas de resultados; la segunda, lo que sirve para dibujar, cargar y definir. Deja el ratón sobre un botón y verás su nombre. Si prefieres leerlos, marca **Ver > Texto en los botones**.
+- **Pestañas**, abajo: Modelo, Combinaciones, Hormigón y Memoria. En el móvil hay una por cada paso, y cada una enseña sus herramientas.
 - **Barra de opciones**, bajo las herramientas: lo que va a poner la herramienta que tienes en la mano, como el valor de una carga.
-- **Modelo**: hipótesis, combinaciones y secciones. Pulsa una sección y se seleccionan todas sus barras.
-- **Dos ventanas de dibujo**: cada una enseña lo que elijas en su cabecera. La de la línea azul es la activa, y es la que cambia al pulsar un resultado. El botón del cuadrado la amplía, y el de la cámara guarda una imagen.
+- **Modelo**, a la izquierda: un árbol con hipótesis, combinaciones, secciones y forjados. Con un clic eliges qué se ve; con doble clic, lo editas. Pulsa una sección y se seleccionan todas sus barras.
+- **Dos ventanas de dibujo**: cada una enseña lo que elijas en su cabecera. La de la cabecera azul es la activa, y es la que cambia al pulsar un resultado. El botón del cuadrado la amplía, y el de la cámara guarda una imagen.
 - **Propiedades**, a la derecha: los datos de lo que tengas seleccionado.
 - **Tablas**, abajo: resultados en números. La primera pestaña, **Salida**, es el registro de cada cálculo.
 
@@ -61,6 +61,8 @@ Dos barras que se cruzan sin nudo en el cruce **no están unidas**. Para unirlas
 **Rótulas.** Clic en un nudo para articular todas las barras que llegan a él. Para soltar solo una, selecciona la barra y marca **Rótula en A** o **en B**.
 
 **Secciones.** En **Secciones** añades perfiles IPE, HEA y HEB, rectángulos, tubos, cajones o una con tus propios valores. Para cambiar la de una barra, selecciónala y elige otra en Propiedades. Si seleccionas varias, cambian todas.
+
+**Tirantes.** Marca **Solo trabaja a tracción** en Propiedades de la barra. Si se comprime, se afloja, y el programa vuelve a resolver sin ella hasta que todo cuadra. Las que quedan flojas se ven a trazos.
 
 **Replicar.** Selecciona unas barras y pulsa **Replicar** para copiarlas con sus apoyos y cargas.
 
@@ -94,7 +96,7 @@ En barras horizontales, el canto de la sección queda en vertical.
 
 ### Combinaciones
 
-Las defines tú, en el paso **Combinaciones**. Un modelo nuevo no trae ninguna, y mientras no las haya los resultados se ven por hipótesis.
+Las defines tú, en la pestaña **Combinaciones**. Un modelo nuevo no trae ninguna, y mientras no las haya los resultados se ven por hipótesis.
 
 ![El apartado de combinaciones](img/es-combinaciones.webp)
 
@@ -117,13 +119,14 @@ En **Sismo** añades un terremoto en X o en Z. Cada uno es una hipótesis más.
 
 - **Espectro.** Elige la forma de la EN 1998-1, de cálculo o elástica, y escribe sus números, o pega tu propia tabla de periodos y aceleraciones. **Rellenar el terreno con** pone S y los periodos recomendados de esa norma; tu anejo nacional puede dar otros.
 - **Masa.** Di qué parte de cada hipótesis tiene masa, por ejemplo 1 de la permanente y 0,3 del uso. Cuenta lo que empuja hacia abajo. Se concentra en los nudos y solo se mueve en horizontal.
+- **Excentricidad.** Con forjados rígidos en 3D, gira cada planta con su fuerza por ese tanto por ciento de su ancho. Es la excentricidad accidental.
 - **Suma de modos.** CQC tiene en cuenta que dos modos parecidos van a la vez. SRSS los toma por separado.
 
-Tras ejecutar, el registro da la masa, el periodo principal y el cortante basal. La tabla **Modos del sismo** dice cuánta masa mueve cada modo, y en **Vibración** puedes verlos moverse.
+Tras ejecutar, el registro da la masa, el periodo principal y el cortante basal. La tabla **Deriva** da lo que se inclina cada planta, y ya lleva multiplicado el sismo por q. La tabla **Modos del sismo** dice cuánta masa mueve cada modo, y en **Vibración** puedes verlos moverse.
 
 Un sismo da valores máximos sin signo. Por eso cada resultado sale con dos curvas, una sumando el sismo y otra restándolo, y las comprobaciones prueban los signos. En las combinaciones, dale 1 al sismo de una dirección y el coeficiente que quieras al de la otra, por ejemplo 0,3.
 
-Con el espectro de cálculo, los movimientos salen divididos por q. En segundo orden, el sismo se suma calculado en primer orden.
+Los tirantes en cruz se cuentan de dos en dos: uno se afloja y el otro se lleva toda la fuerza. Con el espectro de cálculo, los movimientos salen divididos por q. En segundo orden, el sismo se suma calculado en primer orden.
 
 ## Análisis
 
@@ -165,7 +168,7 @@ Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pu
 
 **Tablas.** Pulsa una fila y se selecciona su barra o su nudo. **Copiar** la lleva a una hoja de cálculo y **CSV** la guarda.
 
-## Hormigón
+## Hormigón y acero
 
 ![Ventana de la sección de hormigón](img/es-hormigon.webp)
 
@@ -188,6 +191,17 @@ Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pu
 **Pilares esbeltos.** Si una barra pasa de la esbeltez límite, el programa avisa. Tienes dos caminos: calcular en segundo orden, o usar la pestaña **Pilar esbelto** con su longitud de pandeo. No uses los dos a la vez, porque contarías el efecto dos veces.
 
 **Pretensado.** Escribe la tensión de los tendones **después de las pérdidas**: el programa no las calcula. Al aceptar se crea la hipótesis **Pretensado (P)**, que añades a tus combinaciones con el coeficiente que quieras. El trazado se da en Propiedades de cada barra: cuánto suben los tendones en los extremos y en el centro. En los diagramas se ven solo los esfuerzos hiperestáticos del pretensado; la comprobación cuenta también los isostáticos.
+
+### Acero
+
+En **Definir > Comprobación de acero** escribes γM0, γM1 y el límite elástico de cada sección. **Rellenar con** pone el valor nominal de los aceros S235 a S460. Después, la vista **Comprobación** colorea cada barra y la tabla **Acero** da el detalle:
+
+- **Resistencia:** axil, los dos flectores y cortante a la vez, en todos los puntos, según la clase de la sección.
+- **Pandeo:** en los dos ejes y lateral, con la interacción del método 2 del anexo B.
+- **Longitudes de pandeo:** son la de la barra por un coeficiente β, que cambias en sus Propiedades. Si un pilar está dibujado en varios tramos, súbelo para que valga la altura entera.
+- **C₁:** vale 1, que queda del lado de la seguridad. Con un flector que cambia mucho a lo largo de la barra puedes subirlo.
+
+Por encima de 1, la barra no cumple.
 
 ## Resolución y memoria
 
@@ -247,7 +261,8 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 ## Lo que no hace
 
 - No hay losas, muros, cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
-- En sismo no hay componente vertical, excentricidad accidental ni comprobación de la deriva entre plantas.
+- En sismo no hay componente vertical ni cálculo en el tiempo con acelerogramas.
 - El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
-- No aplica ninguna norma por ti. Solo comprueba el hormigón, con las leyes de EN 1992-1-1:2004 y tus coeficientes.
+- No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
 - En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.
+- En acero no comprueba torsión, abolladura del alma por cortante, cargas concentradas ni uniones.
