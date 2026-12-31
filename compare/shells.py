@@ -9,7 +9,7 @@ for c in json.load(open(sys.argv[1] if len(sys.argv) > 1 else '/tmp/shells.json'
     for i, q in enumerate(c['quads']):
         if q['t'] not in sec: sec[q['t']] = len(sec) + 1; o.section('ElasticMembranePlateSection', sec[q['t']], 30e6, .2, q['t'], 0.)
         o.element('ShellMITC4', i, *q['q'], sec[q['t']])
-    for i, b in enumerate(c['bars']): s = c['sections'][b['k']]; up = abs(c['nodes'][b['a']]['p'][1] - c['nodes'][b['b']]['p'][1]) > 1e-6; o.geomTransf('Linear', i + 1, *b['z']); o.element('elasticBeamColumn', 100000 + i, b['a'], b['b'], s['A'] * 1e-4, 30e6, 12.5e6, s['J'] * 1e-8, s['I2'] * 1e-8, s['I'] * 1e-8, i + 1)
+    for i, b in enumerate(c['bars']): s = c['sections'][b['k']]; up = abs(c['nodes'][b['a']]['p'][1] - c['nodes'][b['b']]['p'][1]) > 1e-6; o.geomTransf('Linear', i + 1, *b['z'], *(['-jntOffset', *b['off'], *b['off']] if any(b['off']) else [])); o.element('elasticBeamColumn', 100000 + i, b['a'], b['b'], s['A'] * 1e-4, 30e6, 12.5e6, s['J'] * 1e-8, s['I2'] * 1e-8, s['I'] * 1e-8, i + 1)
     o.timeSeries('Linear', 1); o.pattern('Plain', 1, 1)
     for i, n in enumerate(c['nodes']): any(n['load']) and o.load(i, *n['load']); n['mass'] and o.mass(i, *([n['mass']] * 3), 0, 0, 0)
     o.system('UmfPack'); o.numberer('RCM'); o.constraints('Plain'); o.integrator('LoadControl', 1.); o.algorithm('Linear'); o.analysis('Static'); o.analyze(1); o.reactions()

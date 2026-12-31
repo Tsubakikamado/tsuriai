@@ -23,7 +23,8 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | --- | --- |
 | **Model** | In the plane or in **space**. Start from a blank sheet, a template (continuous beam, frame, truss, 3D building, lattice tower) or a **DXF** drawing. Turn a flat frame into 3D and copy it in depth. |
 | **3D views** | Bars with the real shape of their section, drawn by the graphics card. Turn the model freely, or click a face of the cube. Draw on any plane. |
-| **Slabs and walls** | Click three or four corners, or fill every bay of a storey at once. Openings, supports along each side, loads per square metre that can grow with depth, and slabs on the ground. Beams, columns and walls are joined wherever they touch. Moments, shears, in-plane forces and deflection in colour, the moments the steel has to resist, and the cm² per metre if you enter the strengths. |
+| **Slabs and walls** | Click three or four corners, or fill every bay of a storey at once. Openings, supports along each side, loads per square metre that can grow with depth, and slabs on the ground. Beams, columns and walls are joined wherever they touch, and beams can hang from the slab and work with it as a T. Moments, shears, in-plane forces and deflection in colour, the moments the steel has to resist, and the cm² per metre if you enter the strengths. |
+| **Punching** | EN 1992-1-1:2004, 6.4: the perimeter of every column drawn on its slab, without edges and openings, with the moments of the analysis or the fixed factors. It tells you if the slab holds on its own, how many links it needs, or that it is too thin. |
 | **Second order** | **P-Delta**, with the exact functions of a bent bar under axial force. Out of plumb and bow of the bars, in the direction you choose. It tells you if the structure buckles under its loads. |
 | **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
 | **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
@@ -92,6 +93,9 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | Cook’s tapered panel; a wall as a deep cantilever; a retaining wall under earth; a slab on springs | within 2 % |
 | [OpenSees](https://opensees.berkeley.edu/), two slabs on columns, with and without beams: movements, reactions and periods | within 2 parts in 1000 |
 | The same with a wall, which uses another element in its plane: movements | 0.6 % with elements of 0.5 m, 0.3 % with 0.125 m |
+| Theory of composite sections: a beam that hangs from a slab, as a T | within 2 % with elements of 0.5 m |
+| OpenSees, a slab with hanging beams: movements, reactions and periods | within 0.4 % |
+| A published punching example ([The Concrete Centre](https://www.concretecentre.com/), 3.4.10): stresses, strength, links and outer perimeter | within 2 % |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
 Run them with `node --test` and the scripts in `compare/`.
@@ -102,7 +106,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part and no accelerograms. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. With slabs or walls: first order only, no buckling, no trains, beams in the middle of the slab, no shear or punching check, and a ground that also pulls.
+Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part and no accelerograms. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. With slabs or walls: first order only, no buckling, no trains, no shear check of the slabs, punching only at columns, and a ground that also pulls.
 
 ## Working on it
 
@@ -120,6 +124,7 @@ node --test
 | `src/concrete.js`, `src/checks.js` | concrete sections, and their check along the bars |
 | `src/edit.js` | the model: changes, load cases, files, links, templates |
 | `src/shells.js`, `src/sparse.js` | slabs and walls: the mesh, the elements, and the solver for large systems |
+| `src/punch.js` | punching of slabs on columns after EN 1992-1-1 |
 | `src/moving.js` | influence lines and trains |
 | `src/second.js` | second order |
 | `src/modes.js` | buckling and vibration |

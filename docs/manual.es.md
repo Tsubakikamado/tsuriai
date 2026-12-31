@@ -93,6 +93,7 @@ En barras horizontales, el canto de la sección queda en vertical.
 - **Tipos:** en **Tipos de losa y muro** pones el espesor y el material.
 - **Cargas:** **Carga en losa** añade kN/m² donde haces clic. En Propiedades puedes dar un valor abajo y otro arriba, para el empuje de tierras o de agua. La carga perpendicular positiva va hacia +Z en los muros paralelos a X, y hacia +X en los paralelos a Z.
 - **Apoyos:** en Propiedades eliges el de cada lado: libre, apoyado o empotrado. Para una losa sobre el terreno, escribe el **balasto**.
+- **Vigas de cuelgue:** al rellenar una planta, **Colgar las vigas** las baja a su sitio. Las de hormigón quedan a ras con la losa por arriba, y las metálicas, por debajo. En Propiedades de la barra lo cambias en **Respecto a la losa**.
 - **Huecos:** puertas y ventanas en muros, y pasos en losas, solo en piezas de cuatro lados.
 
 Todo lo que se toca queda unido: las vigas que pasan por debajo de una losa, los muros que llegan a ella y las barras que terminan en su borde. No hace falta que coincidan las esquinas.
@@ -190,6 +191,8 @@ En **En** eliges si se pintan todos, solo las losas, solo los muros o lo selecci
 
 > Justo donde un pilar toca la losa, el momento crece cuanto más fina es la malla, porque el pilar se une en un punto. Lee el valor en la cara del pilar.
 
+**Vigas de cuelgue.** Viga y losa trabajan juntas, como una T, así que la viga lleva también tracción. Su flector y su axil son los de la viga sola: compruébala con los dos a la vez. En una viga metálica esto supone que está conectada a la losa.
+
 **Vibración.** Frecuencias propias y sus formas. En **Masa** eliges si cuentan solo las barras o también las cargas de una hipótesis.
 
 **Tablas.** Pulsa una fila y se selecciona su barra o su nudo. **Copiar** la lleva a una hoja de cálculo y **CSV** la guarda.
@@ -228,6 +231,18 @@ En **Definir > Comprobación de acero** escribes γM0, γM1 y el límite elásti
 - **C₁:** vale 1, que queda del lado de la seguridad. Con un flector que cambia mucho a lo largo de la barra puedes subirlo.
 
 Por encima de 1, la barra no cumple.
+
+### Punzonamiento
+
+![Los perímetros de punzonamiento de cada pilar, en color](img/es-punzonamiento.webp)
+
+Comprueba los pilares que sostienen una losa sin vigas ni muros. En **Punzonamiento** escribes γc, el hormigón, la distancia de las barras a la cara y la armadura que hay junto al pilar en cada dirección. También eliges cómo contar los momentos: con los del cálculo o con los valores fijos de la norma.
+
+La vista **Comprobación** pinta el perímetro de cada pilar sobre su losa, descontando bordes y huecos. En la tabla **Punzonamiento** está el detalle:
+
+- **Cumple:** la losa resiste sola.
+- **Necesita armadura:** la que sale en Asw/sr, repartida hasta el perímetro exterior de la tabla.
+- **Falta canto:** ni con armadura. Pon más espesor o un pilar mayor.
 
 ## Resolución y memoria
 
@@ -287,7 +302,7 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 ## Lo que no hace
 
 - No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
-- Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. Las vigas van en el eje de la losa, sin descuelgue. El terreno también tira, y las losas no se comprueban a cortante ni a punzonamiento.
+- Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. El terreno también tira. Las losas se comprueban a punzonamiento en los pilares, pero no a cortante ni en los extremos de los muros.
 - En sismo no hay componente vertical ni cálculo en el tiempo con acelerogramas.
 - El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.

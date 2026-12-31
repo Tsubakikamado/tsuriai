@@ -93,6 +93,7 @@ In level bars, the depth of the section is vertical.
 - **Types:** in **Slab and wall types** you set the thickness and the material.
 - **Loads:** **Load on slab** adds kN/m² where you click. In Properties you can give one value at the bottom and another at the top, for the push of earth or water. A positive perpendicular load goes towards +Z on walls parallel to X, and towards +X on those parallel to Z.
 - **Supports:** in Properties you choose the one of each side: free, pinned or fixed. For a slab on the ground, type the **subgrade modulus**.
+- **Hanging beams:** when you fill a storey, **Hang the beams** lowers them to their place. Concrete ones end up level with the top of the slab, and steel ones under it. In the properties of the bar you change it in **Against the slab**.
 - **Openings:** doors and windows in walls, and gaps in slabs, only in pieces with four sides.
 
 Whatever touches is connected: the beams that run under a slab, the walls that reach it and the bars that end at its edge. The corners do not have to match.
@@ -190,6 +191,8 @@ In **In** you choose whether to paint all of them, only slabs, only walls or the
 
 > Right where a column touches the slab, the moment keeps growing as the mesh gets finer, because the column joins at a point. Read the value at the face of the column.
 
+**Hanging beams.** Beam and slab work together, as a T, so the beam is also in tension. Its moment and axial force are those of the beam alone: check it with both at once. For a steel beam this means that it is connected to the slab.
+
 **Vibration.** Natural frequencies and their shapes. In **Mass** you choose whether only the bars count, or the loads of a load case too.
 
 **Tables.** Press a row to select its bar or joint. **Copy** takes it to a spreadsheet and **CSV** saves it.
@@ -228,6 +231,18 @@ In **Define > Steel check** you write γM0, γM1 and the yield strength of each 
 - **C₁:** it is 1, which is on the safe side. With a moment that changes a lot along the bar you can raise it.
 
 Above 1, the bar fails the check.
+
+### Punching
+
+![The punching perimeters of each column, in colour](img/en-punzonamiento.webp)
+
+It checks the columns that hold a slab without beams or walls. In **Punching** you type γc, the concrete, the distance from the bars to the face and the steel there is next to the column in each direction. You also choose how to count the moments: those of the analysis or the fixed values of the code.
+
+The **Design check** view paints the perimeter of each column on its slab, without the edges and openings. The **Punching** table has the detail:
+
+- **Passes:** the slab holds on its own.
+- **Needs links:** those given in Asw/sr, spread up to the outer perimeter in the table.
+- **Too thin:** not even with links. Make the slab thicker or the column larger.
 
 ## Solution and report
 
@@ -287,7 +302,7 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 ## What it does not do
 
 - There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
-- With slabs or walls there is no second order, buckling, train or solution by hand. Beams run through the middle of the slab, not below it. The ground also pulls, and slabs are not checked for shear or punching.
+- With slabs or walls there is no second order, buckling, train or solution by hand. The ground also pulls. Slabs are checked for punching at the columns, but not for shear or at the ends of walls.
 - For earthquakes there is no vertical part and no analysis in time with accelerograms.
 - The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
