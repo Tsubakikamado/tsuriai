@@ -2,12 +2,12 @@
 // It also joins the first and the second order in one call: every result of the program comes from here.
 (function (root) {
   'use strict';
-  const { Core, Second } = root.Core && root.Second ? root : { ...require('./core.js'), ...require('./second.js') }, { pval } = Core;
+  const { Core, Second, Shells } = root.Core && root.Second && root.Shells ? root : { ...require('./core.js'), ...require('./second.js'), ...require('./shells.js') }, { pval } = Core;
   function solve(flat, options = {}, two = null) {
-    const go = (f) => { let r = Core.analyse(f, options); if (two && r.bars) { const first = r; r = Second.solve(first, two); if (!r.bars) r = { state: 'unstable', degree: first.degree, unknowns: first.unknowns }; r.before = first; } return r; };
+    const go = (f) => { if (f.areas && f.areas.length) return Shells.solve(f, options); let r = Core.analyse(f, options); if (two && r.bars) { const first = r; r = Second.solve(first, two); if (!r.bars) r = { state: 'unstable', degree: first.degree, unknowns: first.unknowns }; r.before = first; } return r; };
     const ties = flat.bars.flatMap((b, i) => (b.only ? [i] : [])); if (!ties.length) return go(flat); const m = Core.prepare(flat, options), slack = new Set(); let r, kept = [], n = 0;
     for (; n < 40; n++) {
-      kept = flat.bars.flatMap((_, i) => (slack.has(i) ? [] : [i])); const load = flat.nodes.map((v, i) => m.nodes[i].load.slice()), used = new Set(kept.flatMap((i) => [flat.bars[i].a, flat.bars[i].b]));
+      kept = flat.bars.flatMap((_, i) => (slack.has(i) ? [] : [i])); const load = flat.nodes.map((v, i) => m.nodes[i].load.slice()), used = new Set([...kept.flatMap((i) => [flat.bars[i].a, flat.bars[i].b]), ...(flat.areas || []).flatMap((a) => a.nodes)]);
       for (const i of slack) { const b = m.bars[i], put = (j, u, v, w, k) => m.comps.forEach((c, q) => { if (c < 3) load[j][q] += k * (u * b.ex[c] + v * b.ey[c] + w * b.ez[c]); }); for (const l of b.lines) { put(b.a, 2 * l.u1 + l.u2, 2 * l.v1 + l.v2, 2 * l.w1 + l.w2, b.L / 6); put(b.b, l.u1 + 2 * l.u2, l.v1 + 2 * l.v2, l.w1 + 2 * l.w2, b.L / 6); } for (const p of b.points) { put(b.a, p.u, p.v, p.w, 1 - p.x / b.L); put(b.b, p.u, p.v, p.w, p.x / b.L); } } // its own weight still hangs from its ends
       r = go({ ...flat, nodes: flat.nodes.map((v, i) => ({ ...v, support: undefined, fx: 0, fy: 0, m: 0, load: load[i], hold: used.has(i) ? m.nodes[i].hold.slice() : m.nodes[i].hold.map(() => 1) })), bars: kept.map((i) => flat.bars[i]) }); if (!r.bars) break;
       let top = 1e-9; for (const l of r.bars) for (const p of l) top = Math.max(top, Math.abs(pval(p.N, p.from)), Math.abs(pval(p.N, p.to))); const before = slack.size, back = [], off = []; kept.forEach((i, k) => { if (!flat.bars[i].only) return; const l = r.bars[k], N = (pval(l[0].N, 0) + pval(l[l.length - 1].N, m.bars[i].L)) / 2; if (N < -1e-9 * top) off.push(i); });

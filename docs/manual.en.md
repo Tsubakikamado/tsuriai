@@ -39,7 +39,7 @@ Move the mouse along the bar to read the forces and the deflection at any point.
 - **Toolbars**, at the top: the first has the files, **Run** and the views of the results; the second, what you need to draw, load and define. Leave the mouse on a button to see its name. If you would rather read them, tick **View > Text on the buttons**.
 - **Tabs**, at the bottom: Model, Combinations, Concrete and Report. On a phone there is one for each step, and each one shows its tools.
 - **Options bar**, under the tools: what the tool in your hand is about to place, such as the value of a load.
-- **Model**, on the left: a tree with load cases, combinations, sections and floors. A click chooses what is shown; a double click edits it. Press a section to select all its bars.
+- **Model**, on the left: a tree with load cases, combinations, sections, slabs and floors. A click chooses what is shown; a double click edits it. Press a section to select all its bars.
 - **Two drawing windows**: each one shows what you choose in its header. The one with the blue header is active, and it is the one that changes when you press a result. The square button enlarges it and the camera saves a picture.
 - **Properties**, on the right: the data of whatever is selected.
 - **Tables**, at the bottom: the results in numbers. The first tab, **Output**, is the log of each run.
@@ -83,6 +83,21 @@ Start with **New**, in space (3D), or turn a flat model with **Change to 3D**.
 - **Solids or lines:** the last button next to the cube changes between solid sections and lines.
 
 In level bars, the depth of the section is vertical.
+
+### Slabs and walls
+
+![A building with slabs and walls, with the moments of the slabs in colour](img/en-losas.webp)
+
+- **Drawing:** with **Slab or wall**, click three or four corners. If it is level it is a slab, and if not, a wall. With three corners, finish with **Enter** or a click on the first one.
+- **All at once:** if the beams are already there, choose the XZ plane at the height of the storey and press **Fill the bays**. It makes a slab in every gap with three or four sides.
+- **Types:** in **Slab and wall types** you set the thickness and the material.
+- **Loads:** **Load on slab** adds kN/m² where you click. In Properties you can give one value at the bottom and another at the top, for the push of earth or water. A positive perpendicular load goes towards +Z on walls parallel to X, and towards +X on those parallel to Z.
+- **Supports:** in Properties you choose the one of each side: free, pinned or fixed. For a slab on the ground, type the **subgrade modulus**.
+- **Openings:** doors and windows in walls, and gaps in slabs, only in pieces with four sides.
+
+Whatever touches is connected: the beams that run under a slab, the walls that reach it and the bars that end at its edge. The corners do not have to match.
+
+The program cuts them into finite elements. Change their size in **Elements up to**: smaller pieces give a more exact result and take longer. Run it again with half the size and see whether it changes.
 
 ## Loads and combinations
 
@@ -163,6 +178,17 @@ It lacks supports or has too many hinges. In Properties, with nothing selected, 
 ![A train crosses a viaduct](img/en-tren.webp)
 
 **Buckling.** The factor that would have to multiply the loads for the structure to buckle, and the shape it would take.
+
+**Slabs and walls.** This view paints on each piece the result you choose:
+
+- **Deflection**, and **pressure on the ground** if the slab rests on it.
+- **Moments m₁, m₂ and m₁₂**, in kN·m per metre. In a slab, m₁ bends along X and m₂ along Z. In a wall, m₁ is level and m₂ upright. They are positive when they stretch the bottom face.
+- **Shears v₁ and v₂**, and the in-plane forces **n₁, n₂ and n₁₂**, in kN per metre. In a wall, n₂ is the load that comes down.
+- **For the steel:** the moment that the bars of each face and direction have to resist, twist included. If you type fcd, fyd and the distance to the face in the types, also the cm² per metre, for bending only.
+
+In **In** you choose whether to paint all of them, only slabs, only walls or the selection. Leave the mouse on one to read every value at that point.
+
+> Right where a column touches the slab, the moment keeps growing as the mesh gets finer, because the column joins at a point. Read the value at the face of the column.
 
 **Vibration.** Natural frequencies and their shapes. In **Mass** you choose whether only the bars count, or the loads of a load case too.
 
@@ -260,7 +286,8 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 
 ## What it does not do
 
-- There are no slabs, walls, cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
+- There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
+- With slabs or walls there is no second order, buckling, train or solution by hand. Beams run through the middle of the slab, not below it. The ground also pulls, and slabs are not checked for shear or punching.
 - For earthquakes there is no vertical part and no analysis in time with accelerograms.
 - The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.

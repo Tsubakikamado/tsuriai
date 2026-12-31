@@ -4,7 +4,7 @@ const solve = (s, key = 'c0') => Core.analyse(Edit.loaded(s, key), Edit.options(
 const sheet = () => Edit.blank();
 test('examples are what they say', () => {
   const want = { simple: 0, gerber: 0, threehinge: 0, truss: 0, continuous: 2, portal: 3, braced: 1, building: 18, bridge: 5, mechanism: -1, corner: 0, block: 84, tower: 5, bridge3: 130, concrete: 12, concretepre: 1 };
-  for (const [k, f] of Object.entries(Edit.EXAMPLES)) { const r = solve(f()); assert.equal(r.state === 'mechanism' ? -1 : r.degree, want[k], k); if (r.gap !== undefined) assert.ok(r.gap < 1e-9, `${k} ${r.gap}`); }
+  for (const [k, f] of Object.entries(Edit.EXAMPLES)) { const m = f(); if (m.areas) { assert.equal(k === 'slabs' || k === 'tank', true); continue; } const r = solve(m); assert.equal(r.state === 'mechanism' ? -1 : r.degree, want[k], k); if (r.gap !== undefined) assert.ok(r.gap < 1e-9, `${k} ${r.gap}`); }
 });
 test('templates of every size stand up', () => {
   for (let f = 1; f <= 6; f++) assert.notEqual(solve(Edit.TEMPLATES.tower.make({ f, w: 3, h: 2, p: 5 })).state, 'mechanism', `tower ${f}`); for (const k of [1, 2]) assert.equal(solve(Edit.TEMPLATES.building.make({ n: 1, k, f: 1, l: 5, w: 4, h: 3 })).state, 'hyper');

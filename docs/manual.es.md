@@ -39,7 +39,7 @@ Pasa el ratón por la barra y verás los esfuerzos y la flecha de cada punto. Pa
 - **Barras de herramientas**, arriba: la primera tiene los archivos, **Ejecutar** y las vistas de resultados; la segunda, lo que sirve para dibujar, cargar y definir. Deja el ratón sobre un botón y verás su nombre. Si prefieres leerlos, marca **Ver > Texto en los botones**.
 - **Pestañas**, abajo: Modelo, Combinaciones, Hormigón y Memoria. En el móvil hay una por cada paso, y cada una enseña sus herramientas.
 - **Barra de opciones**, bajo las herramientas: lo que va a poner la herramienta que tienes en la mano, como el valor de una carga.
-- **Modelo**, a la izquierda: un árbol con hipótesis, combinaciones, secciones y forjados. Con un clic eliges qué se ve; con doble clic, lo editas. Pulsa una sección y se seleccionan todas sus barras.
+- **Modelo**, a la izquierda: un árbol con hipótesis, combinaciones, secciones, losas y forjados. Con un clic eliges qué se ve; con doble clic, lo editas. Pulsa una sección y se seleccionan todas sus barras.
 - **Dos ventanas de dibujo**: cada una enseña lo que elijas en su cabecera. La de la cabecera azul es la activa, y es la que cambia al pulsar un resultado. El botón del cuadrado la amplía, y el de la cámara guarda una imagen.
 - **Propiedades**, a la derecha: los datos de lo que tengas seleccionado.
 - **Tablas**, abajo: resultados en números. La primera pestaña, **Salida**, es el registro de cada cálculo.
@@ -83,6 +83,21 @@ Empieza con **Nuevo**, en el espacio (3D), o convierte un modelo plano con **Pas
 - **Barras o líneas:** el último botón junto al cubo cambia entre perfiles en volumen y líneas.
 
 En barras horizontales, el canto de la sección queda en vertical.
+
+### Losas y muros
+
+![Un edificio con losas y muros, con los momentos de las losas en color](img/es-losas.webp)
+
+- **Dibujar:** con **Losa o muro**, haz clic en tres o cuatro esquinas. Si es horizontal será una losa, y si no, un muro. Con tres esquinas, termina con **Intro** o con un clic en la primera.
+- **De golpe:** si ya tienes las vigas, elige el plano XZ a la altura de la planta y pulsa **Rellenar las crujías**. Hace una losa en cada hueco de tres o cuatro lados.
+- **Tipos:** en **Tipos de losa y muro** pones el espesor y el material.
+- **Cargas:** **Carga en losa** añade kN/m² donde haces clic. En Propiedades puedes dar un valor abajo y otro arriba, para el empuje de tierras o de agua. La carga perpendicular positiva va hacia +Z en los muros paralelos a X, y hacia +X en los paralelos a Z.
+- **Apoyos:** en Propiedades eliges el de cada lado: libre, apoyado o empotrado. Para una losa sobre el terreno, escribe el **balasto**.
+- **Huecos:** puertas y ventanas en muros, y pasos en losas, solo en piezas de cuatro lados.
+
+Todo lo que se toca queda unido: las vigas que pasan por debajo de una losa, los muros que llegan a ella y las barras que terminan en su borde. No hace falta que coincidan las esquinas.
+
+El programa los divide en elementos finitos. Cambia su tamaño en **Elementos de hasta**: con piezas más pequeñas el resultado es más exacto y tarda más. Repite el cálculo con la mitad y mira si cambia.
 
 ## Cargas y combinaciones
 
@@ -163,6 +178,17 @@ Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pu
 ![Un tren cruza un viaducto](img/es-tren.webp)
 
 **Pandeo.** El factor por el que habría que multiplicar las cargas para que pandee, y la forma en que lo haría.
+
+**Losas y muros.** Esta vista pinta sobre cada pieza el resultado que elijas:
+
+- **Flecha**, y **presión en el terreno** si la losa apoya en él.
+- **Momentos m₁, m₂ y m₁₂**, en kN·m por metro. En una losa, m₁ flecta en la dirección X y m₂ en la Z. En un muro, m₁ es horizontal y m₂ vertical. Son positivos si traccionan la cara inferior.
+- **Cortantes v₁ y v₂**, y los esfuerzos en su plano **n₁, n₂ y n₁₂**, en kN por metro. En un muro, n₂ es la carga que baja.
+- **Para armar:** el momento que tiene que resistir la armadura de cada cara y dirección, con el torsor incluido. Si escribes fcd, fyd y la distancia a la cara en los tipos, también los cm² por metro, solo a flexión.
+
+En **En** eliges si se pintan todos, solo las losas, solo los muros o lo seleccionado. Deja el ratón encima y verás todos los valores de ese punto.
+
+> Justo donde un pilar toca la losa, el momento crece cuanto más fina es la malla, porque el pilar se une en un punto. Lee el valor en la cara del pilar.
 
 **Vibración.** Frecuencias propias y sus formas. En **Masa** eliges si cuentan solo las barras o también las cargas de una hipótesis.
 
@@ -260,7 +286,8 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 
 ## Lo que no hace
 
-- No hay losas, muros, cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
+- No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
+- Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. Las vigas van en el eje de la losa, sin descuelgue. El terreno también tira, y las losas no se comprueban a cortante ni a punzonamiento.
 - En sismo no hay componente vertical ni cálculo en el tiempo con acelerogramas.
 - El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
