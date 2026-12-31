@@ -125,4 +125,4 @@ Found a wrong number? Open an issue with the link to the structure. That is the 
 
 釣り合い (*tsuriai*) means balance, and in Japanese engineering, equilibrium.
 
-MIT licence.
+MIT licence. The lettering of the drawings is made from [D-DIN](https://www.datto.com/fonts/d-din), by Datto, under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`).

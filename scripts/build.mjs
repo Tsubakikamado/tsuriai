@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { manual } from './manual.mjs';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const parts = { '/*style.css*/': read('src/style.css'), '/*scripts*/': ['core', 'sections', 'concrete', 'edit', 'checks', 'moving', 'modes', 'second', 'quake', 'dxf', 'words', 'icons', 'draw', 'draw3', 'solid', 'concreteview', 'solution', 'manual', 'app'].map((n) => (n === 'manual' ? `window.Manual = ${JSON.stringify({ es: manual(read('docs/manual.es.md')), en: manual(read('docs/manual.en.md')) }).replace(/<\//g, '<\\/')};` : read(`src/${n}.js`))).join('\n') };
+const styles = () => read('src/style.css').replace('/*drawing font*/', () => `data:font/woff2;base64,${readFileSync(new URL('../src/fonts/tsuriai-drawing.woff2', import.meta.url)).toString('base64')}`);
+const parts = { '/*style.css*/': styles(), '/*scripts*/': ['core', 'sections', 'concrete', 'edit', 'checks', 'moving', 'modes', 'second', 'quake', 'dxf', 'words', 'icons', 'draw', 'draw3', 'solid', 'concreteview', 'solution', 'manual', 'app'].map((n) => (n === 'manual' ? `window.Manual = ${JSON.stringify({ es: manual(read('docs/manual.es.md')), en: manual(read('docs/manual.en.md')) }).replace(/<\//g, '<\\/')};` : read(`src/${n}.js`))).join('\n') };
 let html = read('src/index.html');
 for (const [mark, text] of Object.entries(parts)) { if (/<\/(script|style)/i.test(text)) throw new Error(`closing tag inside ${mark}`); html = html.replace(mark, () => text); }
 html = html.replace('<head>', '<head>\n<!-- Tsuriai, MIT licence. This file is built from src/. -->');
