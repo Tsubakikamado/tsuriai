@@ -78,6 +78,7 @@ svg text { font-family: var(--face); text-anchor: middle; paint-order: stroke; s
 .scroll { overflow-x: auto; } .sum, .sum th, .sum td { font-weight: 700; } tr.sum > * { border-top: 2px solid var(--ink); } .laws td { white-space: nowrap; padding-right: 14px; }
 
 @media (max-width: 900px) {
+  .wall, .weye, #status label select { height: 21px; font-size: 12px; padding: 0 2px; } .weye { width: 92px; }
   html, body { height: auto; font-size: 13.5px; } #app { display: flex; flex-direction: column; height: auto; } #menubar { flex-wrap: wrap; } #name { display: none; } #menus { overflow-x: auto; scrollbar-width: none; } #menus button { min-height: 34px; padding: 3px 9px; } .menu button { min-height: 34px; }
   #ribbon, #draw { flex-wrap: nowrap; overflow-x: auto; } #draw { flex-direction: row; order: 0; border: 0; border-bottom: 1px solid var(--rule); } #draw hr { width: 1px; height: 28px; margin: 0 3px; border: 0; border-left: 1px solid #b9b9b9; } .tool { min-width: 38px; min-height: 36px; flex: none; } .tool .ico { width: 22px; height: 22px; } .group { flex: none; }
   #desk { order: 1; height: 62vh; height: 62svh; grid-template-columns: minmax(0, 1fr); } #status { order: 2; flex-wrap: wrap; } #status > * { padding: 5px 9px; } #props { order: 3; margin: 3px; } #tree { order: 4; margin: 3px; } #status .hint, #coords { display: none; } button, #props .up > :is(input, select), .dbody .up > :is(input, select) { min-height: 32px; } .row, .chips button { min-height: 30px; } #opts { min-height: 40px; }
