@@ -23,14 +23,14 @@
   }
   const poly = (p, top) => { let t = ''; p.forEach((c, i) => { if (Math.abs(c) <= top * 1e-9) return; const v = num(Math.abs(c)), one = i && v === '1'; t += `${t ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : ''}${one ? '' : v}${i ? `${one ? '' : ' '}<i>x</i>${i > 1 ? `<sup>${i}</sup>` : ''}` : ''}`; }); return t || '0'; };
 
-  function write(s, r, W, pick) {
+  function write(s, r, W, pick, title = '') {
     const S = W.s, h = r.degree, m = r.model, wide = 330, span = (f) => { const v = s.nodes.map(f); return Math.max(...v) - Math.min(...v); }, tallFor = (w, pad, most) => Math.round(Math.min(most, Math.max(0, span((n) => n.y) / Math.max(0.1, span((n) => n.x)) * (w - 2 * pad)) + 2 * pad + 24)), tall = tallFor(330, 46, 220), first = tallFor(560, 74, 330), cam = fit(s.nodes, wide, tall, 46), top = Math.max(1e-9, ...['N', 'V', 'M'].flatMap((k) => r.bars.flatMap((p) => Core.peaks(p, k).map((q) => Math.abs(q.v))))), out = [];
     const picture = (view, result, more = {}) => svg(s, { w: wide, h: tall, cam, small: true, view, result, ...more }), fig = (cap, body) => `<figure>${body}<figcaption>${cap}</figcaption></figure>`;
     const step = (t) => out.push(`${out.length ? '</section>' : ''}<section><h2>${t}</h2>`);
     // 1
-    step(S.h1); const u = r.unknowns.length, e = u - h;
+    step(S.h1); if (title) out.push(`<p>${title}</p>`); const u = r.unknowns.length, e = u - h;
     out.push(`<div class="figs">${svg(s, { w: 560, h: first, cam: fit(s.nodes, 560, first, 74, 90), names: true })}</div><p>${fill(S.count, { u, e })} ${h ? fill(S.hyperEnd, { u, e, h }) : S.isoEnd}</p>`);
-    out.push(`<div class="scroll"><table><thead><tr><th>${S.bars}</th><th>${S.length}</th><th>${W.E}</th><th>${W.A}</th><th>${W.I}</th></tr></thead><tbody>${m.bars.map((b, i) => `<tr><th>${barName(b)}</th><td>${num(b.L, 5)}</td><td>${num(s.bars[i].E)}</td><td>${num(s.bars[i].A)}</td><td>${num(s.bars[i].I, 6)}</td></tr>`).join('')}</tbody></table></div><p class="note">${S.signs}</p>`);
+    out.push(`<div class="scroll"><table><thead><tr><th>${S.bars}</th><th>${S.length}</th><th>${W.section}</th><th>${W.E}</th><th>${W.A}</th><th>${W.I}</th></tr></thead><tbody>${m.bars.map((b, i) => `<tr><th>${barName(b)}</th><td>${num(b.L, 5)}</td><td>${s.bars[i].section}</td><td>${num(s.bars[i].E)}</td><td>${num(s.bars[i].A)}</td><td>${num(s.bars[i].I, 6)}</td></tr>`).join('')}</tbody></table></div><p class="note">${S.signs}</p>`);
     if (h) {
       // 2
       step(S.h2); out.push(`<p>${fill(many(S.choose, h), { h })} ${S.change}</p>`);

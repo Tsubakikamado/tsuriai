@@ -1,179 +1,274 @@
 (function () {
   'use strict';
-  const { Core, Edit, Draw, Solution, Words } = window, { fill, many, digits } = Solution, { num, letter } = Draw, $ = (id) => document.getElementById(id);
-  const TOOLS = ['move', 'bar', 'pin', 'roller', 'fixed', 'hinge', 'force', 'line', 'moment', 'erase'], VIEWS = ['load', 'N', 'V', 'M', 'def'], still = matchMedia('(prefers-reduced-motion: reduce)');
-  let lang = (navigator.language || 'en').startsWith('es') ? 'es' : 'en'; try { lang = localStorage.getItem('tsuriai.lang') || lang; } catch { /* no storage */ }
-  let W = Words[lang] || Words.en, s, r = null, view = 'M', tool = 'move', picked = null, cam = null, past = [], future = [], chain = null, hover = null, remove = null, unit = null, open = false, raf = 0;
-  const sheet = $('sheet'), size = () => [sheet.clientWidth || 800, sheet.clientHeight || 600], small = () => size()[0] < 620;
+  const { Core, Sections, Edit, Draw, Solution, Words } = window, { fill, many, digits } = Solution, { num, letter } = Draw, $ = (id) => document.getElementById(id);
+  const TOOLS = ['move', 'bar', 'pin', 'roller', 'fixed', 'hinge', 'force', 'line', 'moment'], VIEWS = ['load', 'N', 'V', 'M', 'def'], still = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 900px)');
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* no storage */ } } };
+  let lang = store.get('tsuriai.lang') || ((navigator.language || 'en').startsWith('es') ? 'es' : 'en'), W = Words[lang] || Words.en, s, cache = {}, key = 'c0', lc = 0, tool = 'move', past = [], future = [], chain = null, hover = null, remove = null, unit = null, open = false, raf = 0, tab = 'react', sheet = false, big = -1, sec = 0;
+  let sel = { nodes: new Set(), bars: new Set() }, shown = { nodes: true, bars: false, secs: false, values: true, loads: true, react: true, grid: true }; const wins = [];
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // ---- state ----
-  const snap = () => JSON.stringify(s), empty = () => ({ nodes: [], bars: [], step: 0.5, stiff: false });
-  function commit(before) { if (before !== undefined && before !== snap()) { past.push(before); if (past.length > 100) past.shift(); future = []; } remove = null; solve(); render(); }
+  // ---- model and results ----
+  const snap = () => JSON.stringify(s), sound = () => s.bars.every((b) => Edit.length(s, b) > 1e-3);
+  const none = () => { sel = { nodes: new Set(), bars: new Set() }; }, pick = (nodes = [], bars = []) => { sel = { nodes: new Set(nodes), bars: new Set(bars) }; };
+  const caseKeys = () => [...s.cases.map((_, i) => `c${i}`), ...s.combos.map((_, i) => `k${i}`)], keyName = (k) => (k === 'env' ? W.env : k[0] === 'c' ? s.cases[+k.slice(1)].name : s.combos[+k.slice(1)].name);
+  function result(k) { if (!s.bars.length) return null; if (!cache[k]) { const flat = Edit.loaded(s, k), r = Core.analyse(flat, { stiffAxis: s.stiff, remove: remove || [] }); r.flat = flat; if (r.bars) r.top = Math.max(1e-9, ...['N', 'V', 'M'].flatMap((q) => r.bars.flatMap((p) => Core.peaks(p, q).map((x) => Math.abs(x.v))))); cache[k] = r; } return cache[k]; }
+  const all = () => s.combos.map((_, i) => result(`k${i}`)), envelopes = (q) => (cache[`env${q}`] = cache[`env${q}`] || Core.envelope(all(), q)), now = () => result(key === 'env' ? 'k0' : key);
+  function check() { cache = {}; if (key !== 'env' && !caseKeys().includes(key)) key = 'c0'; if (key === 'env' && s.combos.length < 2) key = 'c0'; if (lc >= s.cases.length) lc = 0; for (const [set, list] of [[sel.nodes, s.nodes], [sel.bars, s.bars]]) for (const i of set) if (i >= list.length) set.delete(i); }
+  function keep() { const code = Edit.pack(s); store.set('tsuriai', code); try { history.replaceState(null, '', s.bars.length && code.length < 60000 ? `#${code}` : location.pathname + location.search); } catch { /* opened as a file */ } }
+  function commit(before) { if (before !== undefined && before !== snap()) { past.push(before); if (past.length > 100) past.shift(); future = []; } remove = null; check(); keep(); render(); }
   function change(f) { const b = snap(); f(); commit(b); }
-  function solve() {
-    r = s.bars.length ? Core.analyse(s, { stiffAxis: s.stiff, remove: remove || [] }) : null; const code = Edit.pack(s);
-    try { history.replaceState(null, '', s.bars.length ? `#${code}` : location.pathname + location.search); } catch { /* opened as a file */ } try { localStorage.setItem('tsuriai', code); } catch { /* no storage */ }
-  }
-  function step(from, to) { if (!from.length) return; to.push(snap()); s = JSON.parse(from.pop()); picked = null; chain = null; remove = null; solve(); render(); }
+  function step(from, to) { if (!from.length) return; to.push(snap()); s = JSON.parse(from.pop()); chain = null; remove = null; none(); check(); keep(); render(); }
+  function load(model, title) { change(() => { s = model; if (title !== undefined) s.title = title; none(); chain = null; key = s.combos.length ? 'k0' : 'c0'; lc = 0; sec = 0; tool = s.bars.length ? 'move' : 'bar'; }); wins.forEach((w) => { w.cam = null; }); redraw(); }
   const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); };
-  const frame = () => { const [w, h] = size(), top = small() ? 62 : 120, low = small() ? 122 : 100, c = Draw.fit(s.nodes, w, h - top - low, small() ? 76 : 92); c.y += top; cam = c; };
 
-  // ---- sheet ----
-  const world = (x, y) => [(x - cam.x) / cam.k, (cam.y - y) / cam.k], round = (v, q = s.step) => +(Math.round(v / q) * q).toFixed(6);
-  function grid(w, h) { let q = s.step; while (q * cam.k < 11) q *= 2; const [x0, y1] = world(0, 0), [x1, y0] = world(w, h), line = (every) => { let d = ''; for (let x = Math.ceil(x0 / every) * every; x <= x1; x += every) d += `M${(cam.x + x * cam.k).toFixed(1)} 0V${h}`; for (let y = Math.ceil(y0 / every) * every; y <= y1; y += every) d += `M0 ${(cam.y - y * cam.k).toFixed(1)}H${w}`; return d; }; return `<path class="grid" d="${line(q)}"/><path class="grid big" d="${line(Math.max(1, q * 2))}"/>`; }
-  const near = (x, y) => { // joint or point of a bar under the pointer
-    const far = tool === 'move' ? 14 : 24; let best = null; s.nodes.forEach((n, i) => { const d = Math.hypot(cam.x + n.x * cam.k - x, cam.y - n.y * cam.k - y); if (d < Math.min(far, 18) && (!best || d < best.d)) best = { node: i, d }; }); if (best) return best;
-    s.bars.forEach((b, i) => { const p = s.nodes[b.a], q = s.nodes[b.b], x0 = cam.x + p.x * cam.k, y0 = cam.y - p.y * cam.k, dx = (q.x - p.x) * cam.k, dy = -(q.y - p.y) * cam.k, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy))), d = Math.hypot(x0 + dx * t - x, y0 + dy * t - y); if (d < far && (!best || d < best.d)) best = { bar: i, t, d }; }); return best;
-  };
-  const along = (i, t) => { const L = Edit.length(s, s.bars[i]), x = Math.min(L, Math.max(0, round(t * L))); return L - x < s.step * 0.3 ? 1 : x / L; };
-  const spot = (x, y) => { let hit = near(x, y); if (hit && hit.d > 13) hit = null; // drawing sticks to the grid first
-    if (hit && hit.node !== undefined) return [s.nodes[hit.node].x, s.nodes[hit.node].y]; const [a, b] = world(x, y); if (hit) { const t = along(hit.bar, hit.t), p = s.nodes[s.bars[hit.bar].a], q = s.nodes[s.bars[hit.bar].b]; return [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]; } return [round(a), round(b)]; };
-  function paint(now) {
-    const [w, h] = size(); if (!cam) frame(); const moves = r && r.state === 'mechanism', beat = moves ? (still.matches || now === undefined ? 1 : Math.sin(now / 560)) : 1;
-    const shown = view, o = { w, h, cam, view: moves ? 'load' : shown, result: r, picked, names: true, reactions: r && r.reactions, motion: moves ? { d: r.motion, t: beat } : null, floor: r && r.bars ? r.top * 1e-9 : 0 }, d = Draw.draw(s, o); let live = '';
-    if (chain && hover) { const [ax, ay] = chain, [bx, by] = hover; live += `<path class="bar want" d="M${cam.x + ax * cam.k} ${cam.y - ay * cam.k}L${cam.x + bx * cam.k} ${cam.y - by * cam.k}"/>`; const L = Math.hypot(bx - ax, by - ay); if (L) live += `<text x="${cam.x + (ax + bx) / 2 * cam.k}" y="${cam.y - (ay + by) / 2 * cam.k - 12}" font-size="14">${num(L)} m</text>`; }
-    if (tool === 'bar' && hover) live += `<circle class="dot" cx="${cam.x + hover[0] * cam.k}" cy="${cam.y - hover[1] * cam.k}" r="4.5"/>`;
-    sheet.setAttribute('viewBox', `0 0 ${w} ${h}`); sheet.innerHTML = grid(w, h) + d.svg + live;
-    $('unit').textContent = !s.bars.length ? W.empty : tool !== 'move' ? W.hints[tool] : moves ? W.hints.move : fill(W.units[view], { z: d.zoom ? num(d.zoom, 2) : '' });
-    cancelAnimationFrame(raf); if (moves && !still.matches && !open) raf = requestAnimationFrame(paint);
+  // ---- small builders ----
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+  const button = (label, f, cls = '') => { const e = el(`<button type="button" class="${cls}">${label}</button>`); e.addEventListener('click', f); return e; };
+  const box = (cls, ...kids) => { const e = el(`<div class="${cls}"></div>`); e.append(...kids.filter(Boolean)); return e; };
+  const input = (label, value, set, more = '') => { const e = el(`<label class="up"><span>${label}</span><input type="number" step="any" required ${more}></label>`), i = e.querySelector('input'); i.value = +(+value).toFixed(6); i.addEventListener('change', () => { if (i.value === '' || !i.checkValidity()) { i.reportValidity(); return; } set(+i.value); }); return e; };
+  const field = (label, value, set, more) => input(label, value, (v) => change(() => set(v)), more);
+  const text = (label, value, set) => { const e = el(`<label class="up"><span>${label}</span><input type="text" maxlength="40"></label>`), i = e.querySelector('input'); i.value = value; i.addEventListener('change', () => change(() => set(Edit.tidyName(i.value, value)))); return e; };
+  const pickOne = (label, options, value, set) => { const e = el(`<label class="up"><span>${label}</span><select>${options.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`); e.querySelector('select').addEventListener('change', (x) => set(x.target.value)); return e; };
+  const tick = (label, on, set) => { const e = el(`<label class="check"><input type="checkbox"${on ? ' checked' : ''}><span>${label}</span></label>`); e.querySelector('input').addEventListener('change', (x) => change(() => set(x.target.checked))); return e; };
+  const head = (t) => el(`<h3>${t}</h3>`), note = (t) => el(`<p class="note">${t}</p>`);
+  function refocus(root, f) { const q = 'input,select,button,summary', a = document.activeElement, i = a && root.contains(a) ? [...root.querySelectorAll(q)].indexOf(a) : -1, y = root.scrollTop; f(); root.scrollTop = y; if (i >= 0) { const e = root.querySelectorAll(q)[i]; if (e) e.focus({ preventScroll: true }); } }
+
+  // ---- drawing windows ----
+  const icon = { move: '<path d="M10 3L25 17L18 18L21 26L17.500 27.500L14.300 19.500L9.500 23.500Z" class="solid"/>', bar: '<path d="M5 24L29 7" stroke-width="3"/><circle cx="5" cy="24" r="3" class="solid"/><circle cx="29" cy="7" r="3" class="solid"/>', pin: `<g transform="translate(17 5)">${Draw.supportGlyph([1, 1, 0])}</g>`, roller: `<g transform="translate(17 4)">${Draw.supportGlyph([0, 1, 0])}</g>`, fixed: `<path d="M17 4V20" stroke-width="3"/><g transform="translate(17 20)">${Draw.supportGlyph([1, 1, 1])}</g>`, hinge: '<path d="M3 15H12M22 15H31" stroke-width="3"/><circle cx="17" cy="15" r="5"/>', force: '<path d="M17 2V18" stroke-width="2.6"/><path d="M17 25L11.500 15H22.500Z" class="solid"/><path d="M3 28H31" stroke-width="3"/>', line: '<path d="M4 5H30M4 5V16M12.700 5V16M21.300 5V16M30 5V16"/><path d="M4 22l-3-7h6zM12.700 22l-3-7h6zM21.300 22l-3-7h6zM30 22l-3-7h6z" class="solid"/><path d="M2 27H32" stroke-width="3"/>', moment: '<path d="M25 21A10 10 0 1 0 9.500 22" stroke-width="2.400"/><path d="M13.500 27L5.500 25.500L11.500 18Z" class="solid"/>', guide: `<g transform="translate(17 8)">${Draw.supportGlyph([0, 1, 1])}</g>`, free: '<circle cx="17" cy="15" r="3" class="solid"/>',
+    make: '<path d="M9 3H20L26 9V27H9ZM20 3V9H26"/><path d="M17.500 13V22M13 17.500H22"/>', open: '<path d="M4 25V6H13L16 9.500H28V13M4 25L9 13H32L27 25Z"/>', save: '<path d="M6 4H24L28 8V26H6Z"/><path d="M11 4V11H22V4M11 26V17H23V26"/>', undo: '<path d="M11 5L5 11L11 17M5 11H20A7 7 0 0 1 20 25H13"/>', redo: '<path d="M23 5L29 11L23 17M29 11H14A7 7 0 0 0 14 25H21"/>', tables: '<path d="M4 5H30V25H4ZM4 11.500H30M4 18H30M12.500 5V25"/>', solve: '<path d="M8 3H26V27H8ZM12 9H22M12 14H22M12 19H18"/>', repeat: '<path d="M4 25V11H12V25M14 25V11H22V25M24 25V11H32V25"/><path d="M5 5H27M23 2L27 5L23 8" stroke-width="1.6"/>', section: '<path d="M8 4H26V8H19.500V22H26V26H8V22H14.500V8H8Z"/>' };
+  const glyph = (k) => `<svg viewBox="0 0 34 30" aria-hidden="true">${icon[k]}</svg>`;
+  function makeWindow(i, view) {
+    const e = el(`<section class="win"><div class="wbar"><div class="tabs" role="group"></div><button type="button" class="wfit"></button><button type="button" class="wmax"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 6V2.500H6M10 2.500H13.500V6M13.500 10V13.500H10M6 13.500H2.500V10"/></svg></button></div><div class="wbody"><svg class="sheet" role="img"></svg><p class="cap"></p></div></section>`), w = { i, view, e, svg: e.querySelector('.sheet'), cam: null, size: () => [w.svg.clientWidth || 500, w.svg.clientHeight || 400] };
+    e.querySelector('.wfit').addEventListener('click', () => { w.cam = null; redraw(); }); e.querySelector('.wmax').addEventListener('click', () => { big = big === i ? -1 : i; wins.forEach((x) => { x.cam = null; }); render(); }); pointer(w); wins.push(w); return e;
   }
+  const visible = () => wins.filter((w) => !w.e.hidden);
+  function frame(w) { const [x, y] = w.size(), cap = 26, side = Math.min(92, 0.17 * x), up = Math.min(92, 0.17 * y), c = Draw.fit(s.nodes, x, y - cap, Math.max(side, 58), 130); const h = Draw.fit(s.nodes, x, y - cap, Math.max(up, 58), 130); w.cam = c.k < h.k ? c : h; }
+  function grid(w) { const [W0, H] = w.size(), c = w.cam; let q = s.step; while (q * c.k < 11) q *= 2; const x0 = -c.x / c.k, x1 = (W0 - c.x) / c.k, y1 = c.y / c.k, y0 = (c.y - H) / c.k, line = (every) => { let d = ''; for (let x = Math.ceil(x0 / every) * every; x <= x1; x += every) d += `M${(c.x + x * c.k).toFixed(1)} 0V${H}`; for (let y = Math.ceil(y0 / every) * every; y <= y1; y += every) d += `M0 ${(c.y - y * c.k).toFixed(1)}H${W0}`; return d; }; return `<path class="grid" d="${line(q)}"/><path class="grid big" d="${line(Math.max(1, q * 2))}"/>`; }
+  function paintOne(w, beat) {
+    if (!w.cam) frame(w); const [x, y] = w.size(), c = w.cam, r = now(), env = key === 'env' && r && r.bars, stuck = r && r.state === 'mechanism', view = stuck ? 'load' : w.view, flat = r ? r.flat : Edit.loaded(s, 'c0');
+    const o = { w: x, h: y, cam: c, view, result: env && view === 'load' ? null : r, picked: sel, names: shown.nodes, values: shown.values, loads: shown.loads && !env, reactions: shown.react && !env && r && r.reactions, motion: stuck ? { d: r.motion, t: beat } : null, floor: r && r.bars ? r.top * 1e-9 : 0, env: env && /[NVM]/.test(view) ? envelopes(view) : null };
+    if (shown.bars || shown.secs) o.tags = s.bars.map((b) => [shown.bars && Draw.barName(b), shown.secs && s.sections[b.sec].name].filter(Boolean).join(' · '));
+    const d = Draw.draw(flat, o); let live = '';
+    if (chain && hover) { const [ax, ay] = chain, [bx, by] = hover, L = Math.hypot(bx - ax, by - ay); live += `<path class="bar want" d="M${c.x + ax * c.k} ${c.y - ay * c.k}L${c.x + bx * c.k} ${c.y - by * c.k}"/>`; if (L) live += `<text x="${c.x + (ax + bx) / 2 * c.k}" y="${c.y - (ay + by) / 2 * c.k - 12}" font-size="13.5">${num(L)} m</text>`; }
+    if (tool === 'bar' && hover) live += `<circle class="dot" cx="${c.x + hover[0] * c.k}" cy="${c.y - hover[1] * c.k}" r="4.5"/>`; if (w.box) { const [a, b, p, q] = w.box; live += `<rect class="lasso" x="${Math.min(a, p)}" y="${Math.min(b, q)}" width="${Math.abs(p - a)}" height="${Math.abs(q - b)}"/>`; }
+    w.svg.setAttribute('viewBox', `0 0 ${x} ${y}`); w.svg.innerHTML = (shown.grid ? grid(w) : '') + d.svg + live; w.svg.dataset.t = tool;
+    w.e.querySelector('.cap').textContent = !s.bars.length ? W.empty : stuck ? W.mech : env && !/[NVM]/.test(view) ? W.envOnly : fill(W.units[view], { z: d.zoom ? num(d.zoom, 2) : '' }) + (view === 'load' && flat.bars.some((b) => b.loads.some((l) => l.own)) ? `. ${W.own}` : '');
+  }
+  function paint(t) { const r = now(), stuck = r && r.state === 'mechanism', beat = stuck && !still.matches && t !== undefined ? Math.sin(t / 560) : 1; for (const w of visible()) paintOne(w, beat); cancelAnimationFrame(raf); if (stuck && !still.matches && !open) raf = requestAnimationFrame(paint); }
   const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); };
 
   // ---- pointer ----
-  const fingers = new Map(); let act = null;
-  const place = (e) => { const b = sheet.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  sheet.addEventListener('pointerdown', (e) => {
-    if (e.button > 1) return; const p = place(e); fingers.set(e.pointerId, p); try { sheet.setPointerCapture(e.pointerId); } catch { /* gone already */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    if (fingers.size === 2) { if (act && act.before) { s = JSON.parse(act.before); solve(); } const [a, b] = [...fingers.values()]; act = { kind: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; chain = null; return; }
-    const hit = near(...p); $('probe').hidden = true;
-    if (tool === 'move' || e.button === 1) { if (hit && hit.node !== undefined && e.button !== 1) act = { kind: 'node', i: hit.node, before: snap(), p, moved: false }; else act = { kind: 'pan', p, hit, cam: { ...cam }, moved: false }; return; }
-    if (tool === 'bar') { const q = spot(...p); if (chain) { act = { kind: 'end', p }; } else { chain = q; act = { kind: 'bar', p }; } hover = q; redraw(); return; }
-    act = { kind: 'use', hit, p };
-  });
-  sheet.addEventListener('pointermove', (e) => {
-    const p = place(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, p);
-    if (act && act.kind === 'pinch' && fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; zoom(d / act.d, ...mid); cam.x += mid[0] - act.mid[0]; cam.y += mid[1] - act.mid[1]; act.d = d; act.mid = mid; redraw(); return; }
-    if (act && act.p && Math.hypot(p[0] - act.p[0], p[1] - act.p[1]) > 5) act.moved = true;
-    if (act && act.kind === 'pan' && act.moved) { cam = { ...act.cam, x: act.cam.x + p[0] - act.p[0], y: act.cam.y + p[1] - act.p[1] }; sheet.classList.add('pan'); redraw(); return; }
-    if (act && act.kind === 'node' && act.moved) { const [x, y] = world(...p), n = s.nodes[act.i], ox = n.x, oy = n.y; n.x = round(x); n.y = round(y); if (s.bars.some((b) => (b.a === act.i || b.b === act.i) && Edit.length(s, b) < 1e-3) && !s.nodes.some((o, k) => k !== act.i && o.x === n.x && o.y === n.y)) { n.x = ox; n.y = oy; } if (n.x !== ox || n.y !== oy) { if (!s.bars.some((b) => Edit.length(s, b) < 1e-3)) solve(); redraw(); } return; }
-    if (tool === 'bar') { hover = spot(...p); redraw(); return; }
-    if (e.pointerType === 'touch' && act) return; const hit = near(...p); sheet.classList.toggle('over', !!hit); probe(hit, p);
-  });
-  function probe(hit, p) {
-    const b = $('probe'), on = hit && hit.bar !== undefined && r && r.bars && tool === 'move'; b.hidden = !on; if (!on) return;
-    const i = hit.bar, m = r.model.bars[i], x = hit.t * m.L, q = r.bars[i].find((k) => x <= k.to + 1e-9) || r.bars[i][0], z = r.shapes[i].find((k) => x <= k.to + 1e-9) || r.shapes[i][0], v = (k) => { const t = Core.pval(q[k], x); return Math.abs(t) < r.top * 1e-9 ? '0' : num(t); };
-    b.textContent = `${Draw.barName(m)}, ${fill(W.probe, { x: num(x, 3), n: letter(m.a) })}\nN = ${v('N')} kN\nV = ${v('V')} kN\nM = ${v('M')} kN·m\nδ = ${num(1000 * Math.hypot(Core.pval(z.u, x), Core.pval(z.v, x)), 3)} mm`;
-    const [w, h] = size(); b.style.left = `${Math.min(p[0] + 18, w - b.offsetWidth - 8)}px`; b.style.top = `${Math.min(p[1] + 18, h - b.offsetHeight - 8)}px`;
+  const round = (v, q = s.step) => +(Math.round(v / q) * q).toFixed(6);
+  function near(w, x, y) {
+    const c = w.cam, far = tool === 'move' ? 12 : 24; let best = null; s.nodes.forEach((n, i) => { const d = Math.hypot(c.x + n.x * c.k - x, c.y - n.y * c.k - y); if (d < Math.min(far, 18) && (!best || d < best.d)) best = { node: i, d }; }); if (best) return best;
+    s.bars.forEach((b, i) => { const p = s.nodes[b.a], q = s.nodes[b.b], x0 = c.x + p.x * c.k, y0 = c.y - p.y * c.k, dx = (q.x - p.x) * c.k, dy = -(q.y - p.y) * c.k, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy))), d = Math.hypot(x0 + dx * t - x, y0 + dy * t - y); if (d < far && (!best || d < best.d)) best = { bar: i, t, d }; }); return best;
   }
-  const addBar = (to) => { const from = chain, b = snap(), like = s.bars[s.bars.length - 1], ok = Edit.link(s, from, to, like); if (!ok) { s = JSON.parse(b); if (from[0] !== to[0] || from[1] !== to[1]) toast(W.already); } picked = null; commit(b); return ok; };
+  const along = (i, t) => { const L = Edit.length(s, s.bars[i]), x = Math.min(L, Math.max(0, round(t * L))); return L - x < s.step * 0.3 ? 1 : x / L; };
+  function spot(w, x, y) { let hit = near(w, x, y); if (hit && hit.d > 13) hit = null; if (hit && hit.node !== undefined) return [s.nodes[hit.node].x, s.nodes[hit.node].y]; if (hit) { const t = along(hit.bar, hit.t), p = s.nodes[s.bars[hit.bar].a], q = s.nodes[s.bars[hit.bar].b]; return [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]; } return [round((x - w.cam.x) / w.cam.k), round((w.cam.y - y) / w.cam.k)]; }
   const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
-  function up(e) {
-    const p = place(e); fingers.delete(e.pointerId); const a = act; if (a && a.kind === 'pinch') { if (!fingers.size) act = null; return; } act = null; sheet.classList.remove('pan'); if (!a) return;
-    if (e.type === 'pointercancel') { if (a.before) { s = JSON.parse(a.before); solve(); } chain = null; render(); return; }
-    if (a.kind === 'pan') { if (!a.moved) { picked = a.hit ? { bar: a.hit.bar } : null; render(); if (a.hit && e.pointerType === 'touch') probe(a.hit, p); } return; }
-    if (a.kind === 'node') { if (a.moved) { const i = Edit.settle(s, a.i); picked = { node: i }; commit(a.before); } else { picked = { node: a.i }; render(); } return; }
-    if (a.kind === 'bar') { const q = spot(...p); if (!same(q, chain)) { addBar(q); chain = null; if (e.pointerType === 'touch') hover = null; } redraw(); return; } // dragged; a plain click leaves the chain open
-    if (a.kind === 'end') { const q = spot(...p); if (same(q, chain)) chain = null; else { addBar(q); chain = q; } redraw(); return; }
-    use(a.hit);
+  const addBar = (to) => { const from = chain, b = snap(), ok = Edit.link(s, from, to, Math.min(sec, s.sections.length - 1)); if (!ok) { s = JSON.parse(b); toast(W.already); } none(); commit(b); };
+  const zoom = (w, f, x, y) => { const c = w.cam, k = Math.min(600, Math.max(3, c.k * f)); w.cam = { k, x: x - (x - c.x) * k / c.k, y: y - (y - c.y) * k / c.k }; };
+  function pointer(w) {
+    const g = w.svg, fingers = new Map(), place = (e) => { const b = g.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let act = null;
+    g.addEventListener('contextmenu', (e) => e.preventDefault());
+    g.addEventListener('pointerdown', (e) => {
+      const p = place(e); fingers.set(e.pointerId, p); try { g.setPointerCapture(e.pointerId); } catch { /* gone already */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('probe').hidden = true; if (e.button === 1) e.preventDefault();
+      if (fingers.size === 2) { if (act && act.before) { s = JSON.parse(act.before); check(); } w.box = null; const [a, b] = [...fingers.values()]; act = { kind: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; chain = null; return; }
+      const hit = near(w, ...p); if (e.button) { act = { kind: 'pan', p, cam: { ...w.cam }, quiet: true }; return; }
+      if (tool === 'move') { act = hit && hit.node !== undefined ? { kind: 'node', i: hit.node, p, more: e.shiftKey || e.ctrlKey || e.metaKey } : e.pointerType === 'touch' ? { kind: 'pan', p, hit, cam: { ...w.cam } } : { kind: 'box', p, hit, more: e.shiftKey || e.ctrlKey || e.metaKey }; return; }
+      if (tool === 'bar') { const q = spot(w, ...p); if (chain) act = { kind: 'end', p }; else { chain = q; act = { kind: 'bar', p }; } hover = q; redraw(); return; } act = { kind: 'use', hit, p };
+    });
+    g.addEventListener('pointermove', (e) => {
+      const p = place(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, p); if (!w.cam) return; const x = round((p[0] - w.cam.x) / w.cam.k), y = round((w.cam.y - p[1]) / w.cam.k), at = $('coords'); if (at) at.textContent = `x ${num(x)}   y ${num(y)}`;
+      if (act && act.kind === 'pinch' && fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; zoom(w, d / act.d, ...mid); w.cam.x += mid[0] - act.mid[0]; w.cam.y += mid[1] - act.mid[1]; act.d = d; act.mid = mid; redraw(); return; }
+      if (act && act.p && !act.moved && Math.hypot(p[0] - act.p[0], p[1] - act.p[1]) > 5) act.moved = true;
+      if (act && act.kind === 'pan' && act.moved) { w.cam = { ...act.cam, x: act.cam.x + p[0] - act.p[0], y: act.cam.y + p[1] - act.p[1] }; redraw(); return; }
+      if (act && act.kind === 'box' && act.moved) { w.box = [...act.p, ...p]; redraw(); return; }
+      if (act && act.kind === 'node' && act.moved) { if (!act.before) { act.before = snap(); act.list = sel.nodes.has(act.i) ? [...sel.nodes] : [act.i]; act.from = act.list.map((i) => [s.nodes[i].x, s.nodes[i].y]); act.zero = act.from[act.list.indexOf(act.i)]; } const dx = x - act.zero[0], dy = y - act.zero[1]; if (act.dx === dx && act.dy === dy) return; act.dx = dx; act.dy = dy; act.list.forEach((i, k) => { s.nodes[i].x = +(act.from[k][0] + dx).toFixed(6); s.nodes[i].y = +(act.from[k][1] + dy).toFixed(6); }); if (sound()) { cache = {}; redraw(); } return; }
+      if (tool === 'bar') { hover = spot(w, ...p); redraw(); return; } if (act) return; const hit = near(w, ...p); g.classList.toggle('over', !!hit); probe(w, hit, e.clientX, e.clientY);
+    });
+    const up = (e) => {
+      const p = place(e); fingers.delete(e.pointerId); const a = act; if (a && a.kind === 'pinch') { if (!fingers.size) act = null; return; } act = null; if (!a) return; const lasso = w.box; w.box = null;
+      if (e.type === 'pointercancel') { if (a.before) { s = JSON.parse(a.before); check(); } chain = null; render(); return; }
+      if (a.kind === 'pan') { if (!a.moved && !a.quiet) { if (a.hit) pick([], [a.hit.bar]); else none(); render(); if (a.hit) probe(w, a.hit, e.clientX, e.clientY); } return; }
+      const toggle = (set, i) => { if (set.has(i)) set.delete(i); else set.add(i); };
+      if (a.kind === 'box') { if (!a.more) none(); if (lasso && a.moved) { const c = w.cam, inside = (n) => { const x = c.x + n.x * c.k, y = c.y - n.y * c.k; return x >= Math.min(lasso[0], lasso[2]) && x <= Math.max(lasso[0], lasso[2]) && y >= Math.min(lasso[1], lasso[3]) && y <= Math.max(lasso[1], lasso[3]); }, on = s.nodes.map(inside); on.forEach((v, i) => { if (v) sel.nodes.add(i); }); s.bars.forEach((b, i) => { if (on[b.a] && on[b.b]) sel.bars.add(i); }); } else if (a.hit) toggle(sel.bars, a.hit.bar); render(); return; }
+      if (a.kind === 'node') { if (a.before) { for (let again = true; again;) { again = false; for (let i = s.nodes.length - 1; i > 0 && !again; i--) if (s.nodes.some((o, k) => k < i && Math.hypot(o.x - s.nodes[i].x, o.y - s.nodes[i].y) < 1e-6)) { Edit.settle(s, i); none(); again = true; } } if (!sound()) s = JSON.parse(a.before); commit(a.before); } else { if (a.more) toggle(sel.nodes, a.i); else pick([a.i]); render(); } return; }
+      if (a.kind === 'bar') { const q = spot(w, ...p); if (!same(q, chain)) { addBar(q); chain = null; if (e.pointerType === 'touch') hover = null; } redraw(); return; } // dragged; a plain click leaves the chain open
+      if (a.kind === 'end') { const q = spot(w, ...p); if (same(q, chain)) chain = null; else { addBar(q); chain = q; } redraw(); return; } use(a.hit);
+    };
+    g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); g.addEventListener('pointerleave', () => { hover = null; $('probe').hidden = true; if (tool === 'bar') redraw(); }); g.addEventListener('dblclick', () => { chain = null; redraw(); });
+    g.addEventListener('wheel', (e) => { e.preventDefault(); zoom(w, Math.exp(-e.deltaY * 0.0014), ...place(e)); redraw(); }, { passive: false });
   }
-  sheet.addEventListener('pointerup', up); sheet.addEventListener('pointercancel', up);
-  sheet.addEventListener('pointerleave', () => { hover = null; $('probe').hidden = true; if (tool === 'bar') redraw(); });
-  sheet.addEventListener('dblclick', () => { chain = null; redraw(); });
-  function zoom(f, x, y) { const k = Math.min(600, Math.max(4, cam.k * f)); cam = { k, x: x - (x - cam.x) * k / cam.k, y: y - (y - cam.y) * k / cam.k }; }
-  sheet.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0014), ...place(e)); redraw(); }, { passive: false });
-
+  const at = (r, i, x, k) => { const p = r.bars[i].find((q) => x <= q.to + 1e-9) || r.bars[i][r.bars[i].length - 1]; return Core.pval(p[k], x); }, zero = (v, top) => (Math.abs(v) < top * 1e-9 ? 0 : v);
+  function probe(w, hit, px, py) {
+    const b = $('probe'), r = now(), on = hit && hit.bar !== undefined && r && r.bars && tool === 'move'; b.hidden = !on; if (!on) return; const i = hit.bar, m = r.model.bars[i], x = hit.t * m.L, U = { N: 'kN', V: 'kN', M: 'kN·m' }, rows = [];
+    if (key === 'env') for (const k of ['N', 'V', 'M']) { const v = all().map((q) => zero(at(q, i, x, k), q.top)); rows.push(`${k} = ${num(Math.min(...v))} … ${num(Math.max(...v))} ${U[k]}`); } else { for (const k of ['N', 'V', 'M']) rows.push(`${k} = ${num(zero(at(r, i, x, k), r.top))} ${U[k]}`); const z = r.shapes[i].find((q) => x <= q.to + 1e-9) || r.shapes[i][0]; rows.push(`δ = ${num(1000 * Math.hypot(Core.pval(z.u, x), Core.pval(z.v, x)), 3)} mm`); }
+    b.textContent = `${Draw.barName(m)}, ${fill(W.probe, { x: num(x, 3), n: letter(m.a) })}\n${rows.join('\n')}`; b.style.left = `${Math.min(px + 16, innerWidth - b.offsetWidth - 8)}px`; b.style.top = `${Math.min(py + 16, innerHeight - b.offsetHeight - 8)}px`;
+  }
   function use(hit) {
-    if (!hit) return toast(W.noBar);
+    if (!hit) return toast(W.noBar); if (/force|line|moment/.test(tool)) key = `c${lc}`;
     change(() => {
-      if (tool === 'erase') { picked = null; if (hit.node !== undefined) Edit.removeNode(s, hit.node); else Edit.removeBar(s, hit.bar); return; }
-      if (tool === 'line') { const list = hit.bar !== undefined ? [hit.bar] : s.bars.map((b, i) => i).filter((i) => s.bars[i].a === hit.node || s.bars[i].b === hit.node).slice(0, 1); s.bars[list[0]].loads.push({ kind: 'line', dir: 'down', q1: 10, q2: 10 }); picked = { bar: list[0] }; return; }
+      if (tool === 'line') { const i = hit.bar !== undefined ? hit.bar : s.bars.findIndex((b) => b.a === hit.node || b.b === hit.node); s.bars[i].loads.push({ kind: 'line', dir: 'down', c: lc, q1: 10, q2: 10 }); pick([], [i]); return; }
       const t = hit.bar !== undefined ? along(hit.bar, hit.t) : 0;
-      if (tool === 'force' || tool === 'moment') {
-        if (hit.bar !== undefined && t > 0 && t < 1) { s.bars[hit.bar].loads.push(tool === 'force' ? { kind: 'point', dir: 'down', p: 10, at: t } : { kind: 'moment', m: 10, at: t }); picked = { bar: hit.bar }; return; }
-        const i = hit.node !== undefined ? hit.node : t ? s.bars[hit.bar].b : s.bars[hit.bar].a; if (tool === 'force') s.nodes[i].fy -= 10; else if (s.nodes[i].hinge) toast(W.noMoment); else s.nodes[i].m += 10; picked = { node: i }; return;
-      }
-      const i = hit.node !== undefined ? hit.node : Edit.split(s, hit.bar, t), n = s.nodes[i]; if (tool === 'hinge') { n.hinge = !n.hinge; if (n.hinge) n.m = 0; } else n.support = tool; picked = { node: i };
+      if (tool === 'force' || tool === 'moment') { if (hit.bar !== undefined && t > 0 && t < 1) { s.bars[hit.bar].loads.push(tool === 'force' ? { kind: 'point', dir: 'down', c: lc, p: 10, at: t } : { kind: 'moment', c: lc, m: 10, at: t }); pick([], [hit.bar]); return; } const i = hit.node !== undefined ? hit.node : t ? s.bars[hit.bar].b : s.bars[hit.bar].a, n = s.nodes[i], old = n.loads[lc] || [0, 0, 0]; if (tool === 'force') Edit.setLoad(n, lc, 1, old[1] - 10); else if (n.hinge) toast(W.noMoment); else Edit.setLoad(n, lc, 2, old[2] + 10); pick([i]); return; }
+      const i = hit.node !== undefined ? hit.node : Edit.split(s, hit.bar, t), n = s.nodes[i]; if (tool === 'hinge') hinge(n, !n.hinge); else n.support = tool; pick([i]);
     });
   }
+  const hinge = (n, on) => { n.hinge = on; if (on) for (const c of Object.keys(n.loads)) Edit.setLoad(n, c, 2, 0); };
 
-  // ---- panel ----
-  const icon = { move: '<path d="M10 4L24 17L17 18L20 26L17 27L14 19L9 23Z" class="solid"/>', bar: '<path d="M5 23L29 7" stroke-width="3"/><circle cx="5" cy="23" r="3" class="solid"/><circle cx="29" cy="7" r="3" class="solid"/>', pin: `<g transform="translate(17 5)">${Draw.supportGlyph([1, 1, 0])}</g>`, roller: `<g transform="translate(17 4)">${Draw.supportGlyph([0, 1, 0])}</g>`, fixed: `<path d="M17 4V20" stroke-width="3"/><g transform="translate(17 20)">${Draw.supportGlyph([1, 1, 1])}</g>`, hinge: '<path d="M3 15H12M22 15H31" stroke-width="3"/><circle cx="17" cy="15" r="5"/>', force: '<path d="M17 2V18" stroke-width="2.6"/><path d="M17 25L11.500 15H22.500Z" class="solid"/><path d="M3 28H31" stroke-width="3"/>', line: '<path d="M4 5H30M4 5V16M12.700 5V16M21.300 5V16M30 5V16"/><path d="M4 22l-3-7h6zM12.700 22l-3-7h6zM21.300 22l-3-7h6zM30 22l-3-7h6z" class="solid"/><path d="M2 27H32" stroke-width="3"/>', moment: '<path d="M25 21A10 10 0 1 0 9.500 22" stroke-width="2.400"/><path d="M13.500 27L5.500 25.500L11.500 18Z" class="solid"/>', erase: '<path d="M8 6L26 24M26 6L8 24" stroke-width="3"/>', guide: `<g transform="translate(17 8)">${Draw.supportGlyph([0, 1, 1])}</g>`, free: '<circle cx="17" cy="15" r="3" class="solid"/>' };
-  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
-  const field = (label, value, set, more = '') => { const e = el(`<label class="up">${label}<input type="number" step="any" required ${more}></label>`), i = e.querySelector('input'); i.value = +(+value).toFixed(6); i.addEventListener('change', () => { if (i.value === '' || !i.checkValidity()) { i.reportValidity(); return; } change(() => set(+i.value)); }); return e; };
-  const choice = (label, options, value, set) => { const e = el(`<label class="up">${label}<select>${options.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`); e.querySelector('select').addEventListener('change', (x) => change(() => set(x.target.value))); return e; };
-  const check = (label, on, set) => { const e = el(`<label class="check"><input type="checkbox"${on ? ' checked' : ''}><span>${label}</span></label>`); e.querySelector('input').addEventListener('change', (x) => change(() => set(x.target.checked))); return e; };
-  const button = (label, f, cls = '') => { const e = el(`<button class="${cls}">${label}</button>`); e.addEventListener('click', f); return e; };
-  const box = (cls, ...kids) => { const e = el(`<div class="${cls}"></div>`); e.append(...kids.filter(Boolean)); return e; };
-  const head = (t) => el(`<h3>${t}</h3>`);
+  // ---- menus and ribbon ----
+  const setTool = (t) => { tool = t; chain = null; hover = null; render(); }, erase = () => { const n = [...sel.nodes], b = [...sel.bars]; if (!n.length && !b.length) return; none(); change(() => Edit.remove(s, n, b)); };
+  const setKey = (k) => { key = k; if (k[0] === 'c') lc = +k.slice(1); render(); }, selectAll = () => { tool = 'move'; pick(s.nodes.keys(), s.bars.keys()); render(); }, toggleTables = () => { sheet = !sheet; wins.forEach((w) => { w.cam = null; }); render(); };
+  const save = () => { const u = URL.createObjectURL(new Blob([Edit.toText(s)], { type: 'application/json' })), a = el(`<a download="${esc((s.title || 'tsuriai').replace(/[^\p{L}\p{N}._ -]/gu, ''))}.tsuriai.json"></a>`); a.href = u; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+  const share = async () => { if (Edit.pack(s).length >= 60000) return toast(W.tooLong); try { await navigator.clipboard.writeText(location.href); toast(W.shared); } catch { toast(W.noShare); } };
+  const swap = () => { lang = lang === 'es' ? 'en' : 'es'; store.set('tsuriai.lang', lang); dress(); render(); };
+  const MENUS = () => ({
+    file: [[W.make, () => newDialog(), 'make'], [W.open, () => $('file').click(), 'open', 'Ctrl+O'], [W.save, save, 'save', 'Ctrl+S'], [W.share, share], null, [W.print, () => { if (show(true)) print(); }]],
+    edit: [[W.undo, () => step(past, future), 'undo', 'Ctrl+Z', !past.length], [W.redo, () => step(future, past), 'redo', 'Ctrl+Y', !future.length], null, [W.all, selectAll, '', 'Ctrl+A'], [W.repeat, () => repeatDialog(), 'repeat'], [W.erase, erase, '', lang === 'es' ? 'Supr' : 'Del', !sel.nodes.size && !sel.bars.size]],
+    draw: TOOLS.map((t) => [W.tools[t], () => setTool(t), t]),
+    define: [[W.sections, () => sectionDialog(), 'section'], [W.cases, () => caseDialog()], [W.combos, () => comboDialog()], null, ['✓', W.stiff, s.stiff, () => change(() => { s.stiff = !s.stiff; })]],
+    show: [...Object.keys(shown).map((k) => ['✓', W.shown[k], shown[k], () => { shown[k] = !shown[k]; render(); }]), null, ['✓', W.two, big < 0, () => { big = big < 0 ? 0 : -1; wins.forEach((w) => { w.cam = null; }); render(); }], ['✓', W.tables, sheet, toggleTables], [W.fit, () => { wins.forEach((w) => { w.cam = null; }); redraw(); }, '', 'F']],
+    run: [[W.solve, () => show(true), 'solve'], null, ...Object.keys(W.tabs).map((t) => [`${W.tables}: ${W.tabs[t]}`, () => { tab = t; if (!sheet) toggleTables(); else render(); }])],
+    help: [[W.about, () => dialog(W.about, () => [...W.aboutText.map((t) => el(`<p>${t}</p>`))])], [W.keys, () => dialog(W.keys, () => [el(`<table class="keys"><tbody>${W.keyList.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`)])], null, [W.other, swap], [W.code, () => window.open('https://github.com/Tsubakikamado/tsuriai', '_blank', 'noopener')]],
+  });
+  const shut = () => { const m = document.querySelector('.menu'); if (m) m.remove(); for (const b of $('menus').children) b.setAttribute('aria-expanded', false); };
+  function drop(k) {
+    const b = [...$('menus').children].find((x) => x.dataset.k === k); shut(); b.setAttribute('aria-expanded', true); const m = el('<div class="menu" role="menu"></div>');
+    for (const i of MENUS()[k]) { if (!i) { m.append(el('<hr>')); continue; } const box2 = i[0] === '✓', [label, f, ic, keys, off] = box2 ? [i[1], i[3], '', ''] : i, e = el(`<button type="button" role="${box2 ? 'menuitemcheckbox' : 'menuitem'}"${box2 ? ` aria-checked="${i[2]}"` : ''}${off ? ' disabled' : ''}><i>${box2 ? (i[2] ? '✓' : '') : ic ? glyph(ic) : ''}</i><span>${label}</span><kbd>${keys || ''}</kbd></button>`); e.addEventListener('click', () => { shut(); f(); }); m.append(e); }
+    document.body.append(m); const r = b.getBoundingClientRect(); m.style.left = `${Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 6))}px`; m.style.top = `${r.bottom}px`;
+    m.addEventListener('keydown', (e) => { const l = [...m.querySelectorAll('button:not(:disabled)')], n = l.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(n + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); } else if (e.key === 'Escape') { e.stopPropagation(); shut(); b.focus(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const x = e.key === 'ArrowRight' ? b.nextSibling : b.previousSibling; if (x) { drop(x.dataset.k); document.querySelector('.menu button:not(:disabled)').focus(); } } });
+  }
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu, #menus')) shut(); }, true);
+  function dress() {
+    W = Words[lang]; Draw.setLocale(lang); document.documentElement.lang = lang; $('toy').textContent = W.toy; $('ribbon').setAttribute('aria-label', W.ribbon);
+    $('menus').replaceChildren(...Object.keys(W.menus).map((k) => { const b = el(`<button type="button" aria-haspopup="menu" aria-expanded="false" data-k="${k}">${W.menus[k]}</button>`); b.addEventListener('click', (e) => { if (b.getAttribute('aria-expanded') === 'true') shut(); else { drop(k); if (!e.detail) document.querySelector('.menu button:not(:disabled)').focus(); } }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && document.querySelector('.menu')) drop(k); }); return b; }));
+    const big2 = (k, label, f) => { const b = button(`${glyph(k)}<span>${label}</span>`, f, 'tool'); b.dataset.k = k; return b; }, bare = (k, label, f) => { const b = big2(k, label, f); return b; };
+    $('ribbon').replaceChildren(box('group', big2('make', W.make, () => newDialog()), big2('open', W.open, () => $('file').click()), big2('save', W.save, save)), box('group', bare('undo', W.undo, () => step(past, future)), bare('redo', W.redo, () => step(future, past))), box('group tools', ...TOOLS.map((t) => { const b = big2(t, W.tools[t], () => setTool(t)); b.dataset.t = t; return b; }), big2('repeat', W.repeat, () => repeatDialog())), box('group', big2('section', W.sections, () => sectionDialog())), box('group last', el('<div id="which"></div>'), big2('tables', W.tables, toggleTables), big2('solve', W.solve, () => show(true))));
+    for (const w of wins) { w.e.setAttribute('aria-label', fill(W.windowN, { n: w.i + 1 })); const t = w.e.querySelector('.tabs'); t.setAttribute('aria-label', W.viewsFor); t.replaceChildren(...VIEWS.map((v) => { const b = button(W.views[v], () => { w.view = v; render(); }); b.dataset.v = v; if (/[NVM]/.test(v)) b.style.setProperty('--c', `var(--${v})`); return b; })); w.e.querySelector('.wfit').textContent = W.fit; const m = w.e.querySelector('.wmax'); m.title = W.max; m.setAttribute('aria-label', W.max); w.svg.setAttribute('aria-label', W.s.h1); }
+  }
 
-  function nodePanel(i) {
-    const n = s.nodes[i], e = box('edit'), set = (k) => (v) => { n[k] = v; }, move = (k) => (v) => { const old = n[k]; n[k] = v; if (s.bars.some((b) => (b.a === i || b.b === i) && Edit.length(s, b) < 1e-3)) { n[k] = old; return; } picked = { node: Edit.settle(s, i) }; };
-    e.append(box('top', el(`<h2>${W.node} ${letter(i)}</h2>`), button(W.done, () => { picked = null; render(); })), box('two', field('x (m)', n.x, move('x')), field('y (m)', n.y, move('y'))), head(W.support));
-    const kinds = box('kinds'); for (const k of ['free', 'roller', 'pin', 'guide', 'fixed']) { const b = button(`<svg viewBox="-3 0 40 30" fill="none" stroke="#16222b" stroke-width="1.5" aria-hidden="true">${icon[k]}</svg>${W.supports[k]}`, () => change(() => { n.support = k; })); b.setAttribute('aria-pressed', n.support === k); kinds.append(b); } e.append(kinds);
-    if (n.support !== 'free' && n.support !== 'fixed') e.append(field(W.angle, n.angle, set('angle'), 'min="-360" max="360"'));
-    e.append(check(W.isHinge, n.hinge, (v) => { n.hinge = v; if (v) n.m = 0; }), head(W.loadsHere)); const m = field(W.turnN, n.m, set('m')); m.querySelector('input').disabled = n.hinge;
-    e.append(box('three', field(W.right, n.fx, set('fx')), field(W.downN, -n.fy || 0, (v) => { n.fy = -v || 0; }), m)); if (n.hinge) e.append(el(`<p class="note">${W.noMoment}</p>`));
-    e.append(button(W.removeNode, () => { picked = null; change(() => Edit.removeNode(s, i)); }, 'link red')); return e;
+  // ---- dialogs ----
+  let fresh = null;
+  function dialog(title, body, wide = '') { const d = $('dialog'); d.className = wide; fresh = () => { const inner = box('dlg', box('dhead', el(`<h2>${title}</h2>`), button(W.close, () => d.close())), box('dbody', ...body())); d.replaceChildren(inner); }; fresh(); if (!d.open) d.showModal(); }
+  $('dialog').addEventListener('close', () => { fresh = null; }); $('dialog').addEventListener('pointerdown', (e) => { if (e.target === $('dialog')) $('dialog').close(); });
+  function newDialog() {
+    let kind = 'frame', ask = { ...Edit.TEMPLATES.frame.ask }; const put = (m, t) => { $('dialog').close(); load(m, t); };
+    dialog(W.make, () => {
+      const kinds = box('tplk', ...Object.keys(Edit.TEMPLATES).map((k) => { const x = Edit.TEMPLATES[k].make(Edit.TEMPLATES[k].ask), b = button(`${thumb(x, 190, 110)}<span>${W.tpl[k]}</span>`, () => { kind = k; ask = { ...Edit.TEMPLATES[k].ask }; fresh(); }); b.setAttribute('aria-pressed', k === kind); return b; })), label = (k) => (typeof W.ask[k] === 'string' ? W.ask[k] : W.ask[k][kind]);
+      const fields = box('fields', ...Object.keys(ask).map((k) => input(label(k), ask[k], (v) => { ask[k] = v; }, k === 'n' ? `min="${kind === 'truss' ? 2 : 1}" max="${kind === 'truss' ? 40 : 12}" step="1"` : k === 'f' ? 'min="1" max="15" step="1"' : /[lh]/.test(k) ? 'min="0.1" max="1000"' : ''))); fields.querySelectorAll('input').forEach((i) => { if (i.max) i.step = i.getAttribute('max') === '1000' ? 'any' : '1'; });
+      return [head(W.templates), kinds, box('makeRow', fields, button(W.create, () => { document.activeElement.blur(); if ([...fields.querySelectorAll('input')].every((i) => i.reportValidity())) put(Edit.TEMPLATES[kind].make(ask, W.caseNames), W.tpl[kind]); }, 'main')), head(W.examples), box('shelf', ...['simple', 'gerber', 'threehinge', 'portal', 'braced', 'mechanism'].map((k) => button(`${thumb(Edit.EXAMPLES[k](), 120, 74)}<span>${W.ex[k]}</span>`, () => put(Edit.EXAMPLES[k](W.caseNames), W.ex[k])))), button(W.blankModel, () => put(Edit.blank(W.caseNames.all), ''), 'blank')];
+    }, 'wide');
   }
-  function barPanel(i) {
-    const b = s.bars[i], L = Edit.length(s, b), A = letter(b.a), B = letter(b.b), e = box('edit'), now = Object.entries(Edit.SECTIONS).find(([, v]) => v[0] === b.E && v[1] === b.A && v[2] === b.I), positive = 'min="0.001"';
-    e.append(box('top', el(`<h2>${W.bar} ${Draw.barName(b)}, ${num(L)} m</h2>`), button(W.done, () => { picked = null; render(); })), head(W.loads));
-    b.loads.forEach((l, k) => { const one = box('one'), place2 = () => field(fill(W.where, { n: A }), l.at * L, (v) => { l.at = Math.min(1, Math.max(0, v / L)); }, `min="0" max="${+L.toFixed(6)}"`);
-      one.append(box('top', el(`<span>${W.kinds[l.kind]}</span>`), button(W.remove, () => change(() => b.loads.splice(k, 1)), 'link')));
-      if (l.kind !== 'moment') one.append(choice(W.dirL, Edit.DIRS.filter((d) => l.kind === 'line' || d !== 'snow').map((d) => [d, W.dirs[d]]), l.dir, (v) => { l.dir = v; }));
-      one.append(l.kind === 'line' ? box('two', field(fill(W.q1, { n: A }), l.q1, (v) => { if (l.q1 === l.q2) l.q2 = v; l.q1 = v; }), field(fill(W.q2, { n: B }), l.q2, (v) => { l.q2 = v; })) : l.kind === 'point' ? box('two', field(W.p, l.p, (v) => { l.p = v; }), place2()) : box('two', field(W.m, l.m, (v) => { l.m = v; }), place2())); e.append(one); });
-    if (b.loads.length < 20) e.append(box('row', button(`+ ${W.addLine}`, () => change(() => b.loads.push({ kind: 'line', dir: 'down', q1: 10, q2: 10 }))), button(`+ ${W.addPoint}`, () => change(() => b.loads.push({ kind: 'point', dir: 'down', p: 10, at: 0.5 }))), button(`+ ${W.addMoment}`, () => change(() => b.loads.push({ kind: 'moment', m: 10, at: 0.5 })))));
-    const same2 = (v) => { b.E = v.E; b.A = v.A; b.I = v.I; };
-    e.append(head(W.section), choice('', [...Object.keys(Edit.SECTIONS).map((k) => [k, k]), ...(now ? [] : [['', W.own]])], now ? now[0] : '', (k) => { if (k) { const [E, A2, I] = Edit.SECTIONS[k]; same2({ E, A: A2, I }); } }), box('three', field(W.E, b.E, (v) => { b.E = v; }, positive), field(W.A, b.A, (v) => { b.A = v; }, positive), field(W.I, b.I, (v) => { b.I = v; }, positive)));
-    e.querySelector('select[aria-label]'); e.lastChild.previousSibling.querySelector('select').setAttribute('aria-label', W.section);
-    if (s.bars.length > 1) e.append(button(W.everywhere, () => change(() => s.bars.forEach((o) => { o.E = b.E; o.A = b.A; o.I = b.I; })), 'link'));
-    for (const [k, n] of [['hingeA', b.a], ['hingeB', b.b]]) if (!s.nodes[n].hinge) e.append(check(fill(W.hingeAt, { n: letter(n) }), b[k], (v) => { b[k] = v; }));
-    e.append(button(W.halve, () => change(() => { picked = { node: Edit.split(s, i, 0.5) }; }), 'link'), el('<br>'), button(W.removeBar, () => { picked = null; change(() => Edit.removeBar(s, i)); }, 'link red')); return e;
+  const thumb = (x, w, h) => { const f = Edit.loaded(x, x.combos.length ? 'k0' : 'c0'); return Draw.svg(f, { w, h, cam: Draw.fit(f.nodes, w, h - 8, 19), small: true, loads: f.bars.length < 20 }); };
+  let draft = { shape: 'rolled', mat: 'steel', profile: 'IPE 300', b: 30, h: 50, d: 100, t: 5 };
+  function sectionDialog(then) {
+    dialog(W.sections, () => {
+      const used = (i) => s.bars.filter((b) => b.sec === i).length, rows = s.sections.map((c, i) => { const g = (k, more = 'min="0.001"') => field(W[k], c[k], (v) => { c[k] = v; }, more), x = button('×', () => change(() => Edit.removeSection(s, i)), 'x'); x.disabled = used(i) > 0 || s.sections.length < 2; x.setAttribute('aria-label', W.remove); return box('srow', text(W.name, c.name, (v) => { c.name = v; }), g('E'), g('g', 'min="0"'), g('A'), g('I'), el(`<p class="up"><span>${W.used}</span><b>${used(i)}</b></p>`), x); });
+      const n = draft, opt = (o) => Object.entries(o), set = (k) => (v) => { n[k] = v; fresh(); }, plus = 'min="0.01"', made = () => { const m = Sections.MATERIALS[n.mat]; if (n.shape === 'rolled') return { name: n.profile, ...m, ...Sections.PROFILES[n.profile] }; if (n.shape === 'rect') return { name: `${n.b} × ${n.h} cm, ${W.mats[n.mat]}`, ...m, ...Sections.rectangle(n.b, n.h) }; if (n.shape === 'tube') return { name: `Ø ${n.d} × ${n.t} mm`, ...m, ...Sections.tube(n.d, Math.min(n.t, n.d / 2)) }; return { name: W.shapes.own, ...m, A: 50, I: 5000 }; }, v = made();
+      return [...rows, head(W.addSection), box('fields', pickOne(W.shape, opt(W.shapes), n.shape, (x) => { n.shape = x; n.mat = x === 'rect' ? 'c30' : 'steel'; fresh(); }), pickOne(W.material, opt(W.mats), n.mat, set('mat')), n.shape === 'rolled' && pickOne(W.profile, Object.keys(Sections.PROFILES).map((k) => [k, k]), n.profile, set('profile')), n.shape === 'rect' && input(W.b, n.b, set('b'), plus), n.shape === 'rect' && input(W.hh, n.h, set('h'), plus), n.shape === 'tube' && input(W.d, n.d, set('d'), plus), n.shape === 'tube' && input(W.t, n.t, set('t'), plus)), note(`A = ${num(v.A)} cm²,  I = ${num(v.I, 6)} cm⁴,  E = ${num(v.E)} GPa`), button(W.add, () => { change(() => { s.sections.push(made()); sec = s.sections.length - 1; if (then) then(sec); }); if (then) $('dialog').close(); }, 'main')];
+    }, 'wide');
   }
-  function panel() {
-    const side = $('side'), keep = side.scrollTop, focus = document.activeElement && side.contains(document.activeElement) ? [...side.querySelectorAll('input,select,button,summary')].indexOf(document.activeElement) : -1, opened = [...side.querySelectorAll('details')].map((d) => d.open), kids = [];
-    if (r) {
-      const h = r.state === 'mechanism' ? r.loose : r.degree; kids.push(el(`<p id="state" class="${r.state === 'mechanism' ? 'bad' : ''}">${r.state === 'mechanism' ? W.mech : r.state === 'iso' ? W.iso : fill(W.hyper, { h })}</p>`), el(`<p id="why">${r.state === 'mechanism' ? fill(many(W.mechWhy, h), { h }) : r.state === 'iso' ? W.isoWhy : fill(many(W.hyperWhy, h), { h })}</p>`));
-      if (r.bars) { const ok = r.gap < 1e-6; kids.push(ok ? el(`<p class="note">${fill(W.agree, { n: digits(r.gap) })}</p>`) : el(`<p class="alarm" role="alert">${W.disagree}</p>`)); const b = button(W.solve, () => show(true), 'main'); b.id = 'solve'; kids.push(b); }
-    } else kids.push(el(`<p>${W.empty}</p>`));
-    if (picked) kids.push(picked.node !== undefined ? nodePanel(picked.node) : barPanel(picked.bar));
-    if (r && r.bars) {
-      const max = (k) => { let v = 0; r.bars.forEach((p) => Core.peaks(p, k).forEach((q) => { if (Math.abs(q.v) > Math.abs(v) + 1e-9 * r.top) v = q.v; })); return Math.abs(v) < r.top * 1e-9 ? 0 : v; }, z = (v) => (Math.abs(v) < r.top * 1e-9 ? '0' : num(v));
-      kids.push(el(`<h2>${W.most}</h2>`), el(`<div class="maxs">${['N', 'V', 'M'].map((k) => `<div style="--c:var(--${k})"><span>${W.views[k]}, ${k === 'M' ? 'kN·m' : 'kN'}</span><b>${num(max(k))}</b></div>`).join('')}</div>`), el(`<h2>${W.reactions}</h2>`));
-      kids.push(el(`<table><thead><tr><th>${W.node}</th><th>${W.horizontal}</th><th>${W.vertical}</th><th>${W.turn}</th></tr></thead><tbody>${r.model.nodes.map((n, i) => (n.hold.some(Boolean) ? `<tr><th>${letter(i)}</th>${r.reactions[i].map((v, k) => `<td>${k === 2 && !n.hold[2] ? '' : z(v)}</td>`).join('')}</tr>` : '')).join('')}</tbody></table>`));
+  function caseDialog() { dialog(W.cases, () => [...s.cases.map((c, i) => { const x = button('×', () => change(() => Edit.removeCase(s, i)), 'x'); x.disabled = s.cases.length < 2; x.setAttribute('aria-label', W.remove); return box('crow', text(W.name, c.name, (v) => { c.name = v; }), field(W.self, c.self, (v) => { c.self = v; }), x); }), note(W.selfNote), button(W.add, () => change(() => { s.cases.push({ name: fill(W.newCase, { n: s.cases.length + 1 }), self: 0 }); s.combos.forEach((k) => k.f.push(0)); lc = s.cases.length - 1; key = `c${lc}`; }), 'main')]); }
+  function comboDialog() { dialog(W.combos, () => [...s.combos.map((k, i) => { const x = button('×', () => change(() => s.combos.splice(i, 1)), 'x'); x.setAttribute('aria-label', W.remove); return box('krow', text(W.name, k.name, (v) => { k.name = v; }), box('fs', ...s.cases.map((c, j) => field(`${esc(c.name)} ×`, k.f[j], (v) => { k.f[j] = v; }))), x); }), note(W.comboNote), button(W.add, () => change(() => { s.combos.push({ name: fill(W.newCombo, { n: s.combos.length + 1 }), f: s.cases.map(() => 1) }); key = `k${s.combos.length - 1}`; }), 'main')], 'wide'); }
+  function repeatDialog() { if (!sel.bars.size) return toast(W.needBars); const v = { dx: 0, dy: 0, n: 1 }, p = [...sel.bars].flatMap((i) => [s.nodes[s.bars[i].a], s.nodes[s.bars[i].b]]); v.dx = +(Math.max(...p.map((q) => q.x)) - Math.min(...p.map((q) => q.x))).toFixed(6) || 1; dialog(W.repeat, () => [el(`<p>${W.repeatHow}</p>`), box('fields', input(W.dx, v.dx, (x) => { v.dx = x; }), input(W.dy, v.dy, (x) => { v.dy = x; }), input(W.copies, v.n, (x) => { v.n = Math.round(x); }, 'min="1" max="50"')), button(W.apply, () => { document.activeElement.blur(); $('dialog').close(); let n = 0; change(() => { if (v.dx || v.dy) n = Edit.repeat(s, [...sel.bars], v.dx, v.dy, v.n); }); wins.forEach((w) => { w.cam = null; }); redraw(); toast(fill(W.repeated, { n })); }, 'main')]); }
+
+  // ---- model tree ----
+  let shutters = { nodes: false, bars: false };
+  function tree() {
+    const t = $('tree'), group = (title, edit, ...kids) => { const h = box('ghead', el(`<h2>${title}</h2>`), edit && button(W.edit, edit, 'link')); return box('g', h, ...kids); }, row = (label, side, on, f) => { const b = button(`<span>${esc(label)}</span><small>${side}</small>`, f, 'row'); b.setAttribute('aria-pressed', on); return b; };
+    const chips = (k, title, n, name, f, on) => { const d = el(`<details class="g"${shutters[k] ? ' open' : ''}><summary>${title} <small>${n}</small></summary></details>`); d.addEventListener('toggle', () => { shutters[k] = d.open; }); d.append(box('chips', ...Array.from({ length: n }, (_, i) => { const b = button(name(i), (e) => f(i, e)); b.setAttribute('aria-pressed', on(i)); return b; }))); return d; };
+    const only = (set) => (i, e) => { if (!(e.shiftKey || e.ctrlKey || e.metaKey)) none(); if (sel[set].has(i)) sel[set].delete(i); else sel[set].add(i); tool = 'move'; render(); };
+    refocus(t, () => t.replaceChildren(
+      group(W.cases, caseDialog, ...s.cases.map((c, i) => row(c.name, c.self ? W.weight : '', key === `c${i}`, () => setKey(`c${i}`)))), group(W.combos, comboDialog, ...s.combos.map((c, i) => row(c.name, '', key === `k${i}`, () => setKey(`k${i}`))), s.combos.length > 1 && row(W.env, '', key === 'env', () => setKey('env'))),
+      group(W.sections, () => sectionDialog(), ...s.sections.map((c, i) => { const n = s.bars.filter((b) => b.sec === i).length; return row(c.name, n, false, () => { sec = i; tool = 'move'; pick([], s.bars.flatMap((b, k) => (b.sec === i ? [k] : []))); render(); }); })),
+      chips('nodes', W.nodes, s.nodes.length, letter, only('nodes'), (i) => sel.nodes.has(i)), chips('bars', W.barsAll, s.bars.length, (i) => Draw.barName(s.bars[i]), only('bars'), (i) => sel.bars.has(i))));
+  }
+
+  // ---- properties ----
+  const supports = (value, set) => { const k5 = box('kinds'); for (const k of ['free', 'roller', 'pin', 'guide', 'fixed']) { const b = button(`${glyph(k)}<span>${W.supports[k]}</span>`, () => change(() => set(k))); b.setAttribute('aria-pressed', value === k); k5.append(b); } return k5; };
+  const sectionPick = (value, set) => pickOne('', [...(value < 0 ? [['', '—']] : []), ...s.sections.map((c, i) => [i, c.name]), ['+', `${W.addSection}…`]], value, (v) => { if (v === '+') { render(); sectionDialog(set); } else if (v !== '') change(() => { sec = +v; set(+v); }); });
+  const casePick = () => pickOne(W.loadsHere, s.cases.map((c, i) => [i, c.name]), lc, (v) => setKey(`c${v}`));
+  function nodeProps(i) {
+    const n = s.nodes[i], q = n.loads[lc] || [0, 0, 0], move = (k) => (v) => { const old = n[k]; n[k] = v; if (!sound()) { n[k] = old; return; } pick([Edit.settle(s, i)]); }, e = [el(`<h2>${W.node} ${letter(i)}</h2>`), box('two', field('x (m)', n.x, move('x')), field('y (m)', n.y, move('y'))), head(W.support), supports(n.support, (k) => { n.support = k; })];
+    if (n.support !== 'free' && n.support !== 'fixed') e.push(field(W.angle, n.angle, (v) => { n.angle = v; }, 'min="-360" max="360"')); e.push(tick(W.isHinge, n.hinge, (v) => hinge(n, v)), casePick());
+    const m = field(W.turnN, q[2], (v) => Edit.setLoad(n, lc, 2, v)); m.querySelector('input').disabled = n.hinge; e.push(box('three', field(W.right, q[0], (v) => Edit.setLoad(n, lc, 0, v)), field(W.downN, -q[1] || 0, (v) => Edit.setLoad(n, lc, 1, -v || 0)), m)); if (n.hinge) e.push(note(W.noMoment));
+    const r = now(); if (r && r.bars && key !== 'env') { const held = r.model.nodes[i].hold.some(Boolean); if (held) e.push(head(W.reactions), el(`<table><tbody>${[W.horizontal, W.vertical, W.turn].map((t, k) => (k === 2 && !r.model.nodes[i].hold[2] ? '' : `<tr><th>${t}</th><td>${num(zero(r.reactions[i][k], r.top))} ${k === 2 ? 'kN·m' : 'kN'}</td></tr>`)).join('')}</tbody></table>`)); e.push(head(W.tabs.move), el(`<table><tbody>${['dx', 'dy', 'turn'].map((k, d) => (d === 2 && !r.model.nodes[i].rigid ? '' : `<tr><th>${W.cols[k]}</th><td>${num(1000 * zero(r.d[i][d], 1e-3))}</td></tr>`)).join('')}</tbody></table>`)); } return e;
+  }
+  function loadCard(b, l, L) {
+    const A = letter(b.a), B = letter(b.b), spotAt = () => field(fill(W.where, { n: A }), l.at * L, (v) => { l.at = Math.min(1, Math.max(0, v / L)); }, `min="0" max="${+L.toFixed(6)}"`), one = box('one', box('top', el(`<span>${W.kinds[l.kind]}</span>`), button(W.remove, () => change(() => b.loads.splice(b.loads.indexOf(l), 1)), 'link')));
+    if (l.kind !== 'moment') one.append(pickOne(W.dirL, Edit.DIRS.filter((d) => l.kind === 'line' || d !== 'snow').map((d) => [d, W.dirs[d]]), l.dir, (v) => change(() => { l.dir = v; })));
+    one.append(l.kind === 'line' ? box('two', field(fill(W.q1, { n: A }), l.q1, (v) => { if (l.q1 === l.q2) l.q2 = v; l.q1 = v; }), field(fill(W.q2, { n: B }), l.q2, (v) => { l.q2 = v; })) : l.kind === 'point' ? box('two', field(W.p, l.p, (v) => { l.p = v; }), spotAt()) : box('two', field(W.m, l.m, (v) => { l.m = v; }), spotAt())); return one;
+  }
+  const extremes = (i, k) => { const list = key === 'env' ? all() : [now()], v = list.flatMap((r) => Core.peaks(r.bars[i], k).map((p) => zero(p.v, r.top))); return [Math.max(...v), Math.min(...v)]; };
+  function barProps(i) {
+    const b = s.bars[i], L = Edit.length(s, b), put = (l) => () => { key = `c${lc}`; change(() => b.loads.push({ c: lc, ...l })); }, e = [el(`<h2>${W.bar} ${Draw.barName(b)} <small>${num(L)} m</small></h2>`), head(W.section), sectionPick(b.sec, (v) => { b.sec = v; }), casePick(), ...b.loads.filter((l) => l.c === lc).map((l) => loadCard(b, l, L))];
+    e[2].querySelector('select').setAttribute('aria-label', W.section); if (b.loads.length < 60) e.push(box('btns', button(`+ ${W.addLine}`, put({ kind: 'line', dir: 'down', q1: 10, q2: 10 })), button(`+ ${W.addPoint}`, put({ kind: 'point', dir: 'down', p: 10, at: 0.5 })), button(`+ ${W.addMoment}`, put({ kind: 'moment', m: 10, at: 0.5 })))); const r = now();
+    if (r && r.bars) e.push(head(keyName(key)), el(`<table><thead><tr><th></th><th>${W.cols.max}</th><th>${W.cols.min}</th></tr></thead><tbody>${['N', 'V', 'M'].map((k) => `<tr><th>${W.cols[k]}</th>${extremes(i, k).map((v) => `<td>${num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`));
+    for (const [k, n] of [['hingeA', b.a], ['hingeB', b.b]]) if (!s.nodes[n].hinge) e.push(tick(fill(W.hingeAt, { n: letter(n) }), b[k], (v) => { b[k] = v; })); e.push(button(W.halve, () => change(() => pick([Edit.split(s, i, 0.5)])), 'link')); return e;
+  }
+  const bulk = { dir: 'down', q: 10 };
+  function manyProps() {
+    const N = [...sel.nodes].map((i) => s.nodes[i]), B = [...sel.bars].map((i) => s.bars[i]), one = (l, f) => (l.every((x) => f(x) === f(l[0])) ? f(l[0]) : undefined), e = [el(`<h2>${fill(W.chosen, { n: N.length, b: B.length })}</h2>`)];
+    if (N.length) e.push(head(W.support), supports(one(N, (n) => n.support), (k) => N.forEach((n) => { n.support = k; })), tick(W.isHinge, N.every((n) => n.hinge), (v) => N.forEach((n) => hinge(n, v))));
+    if (B.length) { const v = one(B, (b) => b.sec); e.push(head(W.section), sectionPick(v === undefined ? -1 : v, (x) => B.forEach((b) => { b.sec = x; })), casePick(), pickOne(W.dirL, Edit.DIRS.map((d) => [d, W.dirs[d]]), bulk.dir, (d) => { bulk.dir = d; }), box('two', input(W.q, bulk.q, (x) => { bulk.q = x; }), button(`+ ${W.addLine}`, () => { document.activeElement.blur(); key = `c${lc}`; change(() => B.forEach((b) => b.loads.push({ kind: 'line', c: lc, dir: bulk.dir, q1: bulk.q, q2: bulk.q }))); }))); }
+    e.push(button(fill(W.clearLoads, { c: esc(s.cases[lc].name) }), () => change(() => { B.forEach((b) => { b.loads = b.loads.filter((l) => l.c !== lc); }); N.forEach((n) => { delete n.loads[lc]; }); }), 'link'), button(`${W.repeat}…`, () => repeatDialog(), 'link')); return e;
+  }
+  function props() {
+    const p = $('props'), n = sel.nodes.size, b = sel.bars.size, r = now(); let kids;
+    if (n + b === 1) kids = n ? nodeProps([...sel.nodes][0]) : barProps([...sel.bars][0]); else if (n + b) kids = manyProps(); else {
+      kids = []; if (r) { const h = r.state === 'mechanism' ? r.loose : r.degree; kids.push(el(`<h2 class="${r.state === 'mechanism' ? 'bad' : ''}">${stateName(r)}</h2>`), el(`<p>${r.state === 'iso' ? W.isoWhy : fill(many(r.state === 'mechanism' ? W.mechWhy : W.hyperWhy, h), { h })}</p>`)); if (r.bars) { const v = ['N', 'V', 'M'].map((k) => s.bars.map((_, i) => extremes(i, k)).reduce((a, x) => [Math.max(a[0], x[0]), Math.min(a[1], x[1])], [-Infinity, Infinity])); kids.push(head(`${W.most}: ${esc(keyName(key))}`), el(`<table><thead><tr><th></th><th>${W.cols.max}</th><th>${W.cols.min}</th></tr></thead><tbody>${['N', 'V', 'M'].map((k, i) => `<tr><th>${W.cols[k]}</th>${v[i].map((x) => `<td>${num(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`), button(W.solve, () => show(true), 'main wideb')); } } kids.push(note(W.nothing));
     }
-    kids.push(el(`<h2>${W.examples}</h2>`)); const shelf = box('shelf'); for (const [k, f] of Object.entries(Edit.EXAMPLES)) { const x = f(), b = button(`${Draw.svg(x, { w: 120, h: 84, cam: Draw.fit(x.nodes, 120, 76, 21), small: true })}${W.ex[k]}`, () => { picked = null; chain = null; const old = snap(); s = f(); cam = null; tool = 'move'; commit(old); if (innerWidth <= 900) scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); }); shelf.append(b); } kids.push(shelf);
-    if (s.nodes.length) { const d = el(`<details><summary>${W.parts}</summary></details>`), n = box('chips'), b = box('chips'); s.nodes.forEach((_, i) => n.append(button(letter(i), () => { picked = { node: i }; render(); }))); s.bars.forEach((o, i) => b.append(button(Draw.barName(o), () => { picked = { bar: i }; render(); }))); b.style.marginTop = '7px'; d.append(n, b); kids.push(d); }
-    kids.push(el(`<h2>${W.settings}</h2>`), choice(W.step, [0.1, 0.25, 0.5, 1].map((v) => [v, `${num(v)} m`]), s.step, (v) => { s.step = +v; }), check(W.stiff, s.stiff, (v) => { s.stiff = v; }));
-    kids.push(box('row', button(W.share, async () => { try { await navigator.clipboard.writeText(location.href); toast(W.shared); } catch { toast(W.noShare); } }), button(lang === 'es' ? 'English' : 'Español', () => { lang = lang === 'es' ? 'en' : 'es'; try { localStorage.setItem('tsuriai.lang', lang); } catch { /* no storage */ } dress(); render(); })), el(`<p class="note">${W.privacy} <a href="https://github.com/Tsubakikamado/tsuriai" target="_blank" rel="noopener">${W.code}</a></p>`));
-    side.replaceChildren(...kids); side.querySelectorAll('.row')[side.querySelectorAll('.row').length - 1].style.marginTop = '12px'; side.querySelectorAll('details').forEach((d, i) => { d.open = !!opened[i]; }); side.scrollTop = keep; if (focus >= 0) { const f = side.querySelectorAll('input,select,button,summary')[focus]; if (f) f.focus({ preventScroll: true }); }
+    if (n + b) kids.push(button(W.erase, erase, 'link red')); refocus(p, () => p.replaceChildren(...kids));
   }
+  const stateName = (r) => (!r ? W.none : r.state === 'mechanism' ? W.mech : r.state === 'iso' ? W.iso : fill(W.hyper, { h: r.degree }));
+
+  // ---- tables ----
+  function data(t) {
+    const C = W.cols, r = now(), env = key === 'env', F = (v) => v, span = (f) => { const v = all().map(f); return [Math.max(...v), Math.min(...v)]; }, twice = (l) => l.flatMap((k) => [`${k} ${C.max}`, `${k} ${C.min}`]), nodes = s.nodes.map((_, i) => i), bars = s.bars.map((_, i) => i);
+    if (t === 'node') return { head: [W.node, C.x, C.y, W.support, W.tools.hinge], rows: nodes.map((i) => [{ node: i }, letter(i), s.nodes[i].x, s.nodes[i].y, W.supports[s.nodes[i].support], s.nodes[i].hinge ? '✓' : '']) }; if (t === 'bar') return { head: [W.bar, C.L, W.section, W.E, W.A, W.I, W.g], rows: bars.map((i) => { const c = s.sections[s.bars[i].sec]; return [{ bar: i }, Draw.barName(s.bars[i]), Edit.length(s, s.bars[i]), c.name, c.E, c.A, c.I, c.g]; }) };
+    if (!r || !r.bars) return { head: [], rows: [] };
+    if (t === 'react') { const h = [W.horizontal, W.vertical, W.turn].map((x, i) => `${x} (${i === 2 ? 'kN·m' : 'kN'})`), on = nodes.filter((i) => r.model.nodes[i].hold.some(Boolean)), g = (i, k) => (q) => zero(q.reactions[i][k], q.top); return { head: [W.node, ...(env ? twice(h) : h)], rows: on.map((i) => [{ node: i }, letter(i), ...[0, 1, 2].flatMap((k) => (env ? span(g(i, k)) : [g(i, k)(r)]))]) }; }
+    if (t === 'move') { const g = (i, k) => (q) => 1000 * zero(q.d[i][k], 1e-3), h = [C.dx, C.dy, C.turn]; return { head: [W.node, ...(env ? twice(h) : h)], rows: nodes.map((i) => [{ node: i }, letter(i), ...[0, 1, 2].flatMap((k) => (k === 2 && !r.model.nodes[i].rigid ? (env ? ['', ''] : ['']) : env ? span(g(i, k)) : [g(i, k)(r)]))]) }; }
+    if (t === 'most') return { head: [W.bar, ...twice([C.N, C.V, C.M])], rows: bars.map((i) => [{ bar: i }, Draw.barName(s.bars[i]), ...['N', 'V', 'M'].flatMap((k) => extremes(i, k))]) };
+    return { head: [W.bar, C.x, ...(env ? twice([C.N, C.V, C.M]) : [C.N, C.V, C.M])], rows: bars.flatMap((i) => { const L = r.model.bars[i].L; if (env) return [0, 0.25, 0.5, 0.75, 1].map((f) => [{ bar: i }, Draw.barName(s.bars[i]), f * L, ...['N', 'V', 'M'].flatMap((k) => span((q) => zero(at(q, i, f * L, k), q.top)))]); return r.bars[i].flatMap((p, j) => [...(j ? [] : [0]), 0.25, 0.5, 0.75, 1].map((f) => { const x = p.from + (p.to - p.from) * f; return [{ bar: i }, Draw.barName(s.bars[i]), x, ...['N', 'V', 'M'].map((k) => zero(Core.pval(p[k], x), r.top))]; })); }) };
+  }
+  const plain = (v) => (typeof v === 'number' ? (+v.toPrecision(8)).toString().replace('.', lang === 'es' ? ',' : '.') : v);
+  function tables() {
+    const t = $('tables'); t.hidden = !sheet; if (!sheet) return; const d = data(tab), lines = (sep) => [d.head, ...d.rows.map((r) => r.slice(1))].map((l) => l.map((v) => { const x = String(plain(v)); return x.includes(sep) ? `"${x}"` : x; }).join(sep)).join('\r\n');
+    const bar = box('tbar', box('tabs', ...Object.keys(W.tabs).map((k) => { const b = button(W.tabs[k], () => { tab = k; render(); }); b.setAttribute('aria-pressed', k === tab); return b; })), el(`<span class="for">${/node|bar/.test(tab) ? '' : esc(keyName(key))}</span>`), button(W.copyTable, async () => { try { await navigator.clipboard.writeText(lines('\t')); toast(W.copied); } catch { toast(W.noShare); } }), button(W.csv, () => { const u = URL.createObjectURL(new Blob([`\ufeff${lines(lang === 'es' ? ';' : ',')}`], { type: 'text/csv' })), a = el(`<a download="${tab}.csv"></a>`); a.href = u; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }), button(W.close, toggleTables));
+    const body = el(`<div class="tbody"><table><thead><tr>${d.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${d.rows.map((r, i) => { const o = r[0], on = o.node !== undefined ? sel.nodes.has(o.node) : sel.bars.has(o.bar); return `<tr data-i="${i}"${on ? ' class="on"' : ''}>${r.slice(1).map((v, k) => (k ? `<td>${typeof v === 'number' ? num(v) : esc(v)}</td>` : `<th>${v}</th>`)).join('')}</tr>`; }).join('')}</tbody></table></div>`);
+    body.addEventListener('click', (e) => { const r = e.target.closest('tr[data-i]'); if (!r) return; const o = d.rows[+r.dataset.i][0]; tool = 'move'; pick(o.node !== undefined ? [o.node] : [], o.bar !== undefined ? [o.bar] : []); render(); }); const y = t.querySelector('.tbody') ? t.querySelector('.tbody').scrollTop : 0; refocus(t, () => t.replaceChildren(bar, body)); body.scrollTop = y;
+  }
+
+  // ---- everything ----
   function render() {
-    if (r && r.bars) r.top = Math.max(1e-9, ...['N', 'V', 'M'].flatMap((k) => r.bars.flatMap((p) => Core.peaks(p, k).map((q) => Math.abs(q.v)))));
-    panel(); for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.t === tool); for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === view); $('views').hidden = !(r && r.bars); sheet.dataset.t = tool; const [u, d] = $('corner').children; u.disabled = !past.length; d.disabled = !future.length; if (open) paperwork(); redraw();
+    const r = now(); wins.forEach((w) => { w.e.hidden = big >= 0 ? w.i !== big : narrow.matches && w.i > 0; for (const b of w.e.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.v === w.view); w.e.querySelector('.wmax').hidden = narrow.matches; w.e.querySelector('.wmax').setAttribute('aria-pressed', big === w.i); });
+    $('windows').className = visible().length > 1 ? 'pair2' : ''; for (const b of $('ribbon').querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', b.dataset.t === tool); $('ribbon').querySelector('[data-k=undo]').disabled = !past.length; $('ribbon').querySelector('[data-k=redo]').disabled = !future.length; $('ribbon').querySelector('[data-k=tables]').setAttribute('aria-pressed', sheet); $('ribbon').querySelector('[data-k=solve]').disabled = !(r && r.bars);
+    const g = (label, list) => (list.length ? `<optgroup label="${label}">${list.map(([k, t]) => `<option value="${k}"${k === key ? ' selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>` : ''), w = el(`<label class="up"><span>${W.result}</span><select>${g(W.cases, s.cases.map((c, i) => [`c${i}`, c.name]))}${g(W.combos, [...s.combos.map((c, i) => [`k${i}`, c.name]), ...(s.combos.length > 1 ? [['env', W.env]] : [])])}</select></label>`); w.querySelector('select').addEventListener('change', (e) => setKey(e.target.value)); refocus($('which'), () => $('which').replaceChildren(w));
+    tree(); props(); tables(); const st = $('status'), okay = r && r.bars && (key === 'env' ? all() : [r]).every((x) => x.gap < 1e-6);
+    refocus(st, () => { st.replaceChildren(el(`<b class="${r && r.state === 'mechanism' ? 'bad' : ''}">${stateName(r)}</b>`), r && r.bars ? el(`<span class="${okay ? '' : 'alarm'}">${okay ? fill(W.agree, { n: digits(Math.max(...(key === 'env' ? all() : [r]).map((x) => x.gap))) }) : W.disagree}</span>`) : el('<span></span>'), el(`<span class="hint">${W.hints[tool]}</span>`), el('<span id="coords"></span>'), pickOne(W.step, [0.1, 0.25, 0.5, 1].map((v) => [v, `${num(v)} m`]), s.step, (v) => change(() => { s.step = +v; })), el('<span>kN · m</span>')); });
+    const name = $('name') || el('<input id="name" type="text" maxlength="40">'); if (!name.isConnected) { $('menubar').insertBefore(name, $('toy')); name.addEventListener('change', () => change(() => { s.title = Edit.tidyName(name.value, ''); })); } name.placeholder = W.untitled; name.setAttribute('aria-label', W.name); if (document.activeElement !== name) name.value = s.title || ''; document.title = s.title ? `${s.title} · Tsuriai` : 'Tsuriai';
+    if (fresh && $('dialog').open) refocus($('dialog'), fresh); if (open) paper(); redraw();
   }
 
   // ---- written solution ----
-  function paperwork() {
-    const p = $('paper'), S = W.s, keep = p.scrollTop; if (!r || !r.bars) return show(false); const inner = box('in'), bar = box('bar-top', el(`<h1>${S.title}</h1>`), button(S.print, () => print()), button(S.close, () => show(false), 'main')); inner.append(bar, el(`<div>${Solution.write(s, r, W, unit)}<p class="note" style="margin-top:34px">${S.by}</p></div>`)); p.replaceChildren(inner); p.scrollTop = keep;
-    p.querySelectorAll('[data-x]').forEach((e) => e.addEventListener('change', () => { const want = r.spare.map((j) => Core.nameOf(r.unknowns[j])); want[+e.dataset.x] = e.value; remove = [e.value, ...want.filter((v) => v !== e.value)]; solve(); render(); const got = r.spare.map((j) => Core.nameOf(r.unknowns[j])); if (!want.every((v) => got.includes(v))) toast(S.swapped); }));
-    const a = $('unode'), b = $('udir'); if (a) { a.addEventListener('change', () => { unit = [+a.value, +b.value]; paperwork(); $('unode').focus(); }); b.addEventListener('change', () => { unit = [+a.value, +b.value]; paperwork(); $('udir').focus(); }); }
+  function paper() {
+    const p = $('paper'), S = W.s, y = p.scrollTop, r = now(); if (!r || !r.bars || key === 'env') return show(false); const title = `${s.title ? `<b>${esc(s.title)}</b>. ` : ''}${esc(keyName(key))}.`, bar = box('bar-top', el(`<h1>${S.title}</h1>`), button(S.print, () => print()), button(S.close, () => show(false), 'main'));
+    p.replaceChildren(box('in', bar, el(`<div>${Solution.write(r.flat, r, W, unit, title)}<p class="note" style="margin-top:34px">${S.by}</p></div>`))); p.scrollTop = y;
+    p.querySelectorAll('[data-x]').forEach((e) => e.addEventListener('change', () => { const want = r.spare.map((j) => Core.nameOf(r.unknowns[j])); want[+e.dataset.x] = e.value; remove = [e.value, ...want.filter((v) => v !== e.value)]; cache = {}; render(); const n = now(), got = n.spare.map((j) => Core.nameOf(n.unknowns[j])); if (!want.every((v) => got.includes(v))) toast(S.swapped); }));
+    const a = $('unode'), b = $('udir'); if (a) { a.addEventListener('change', () => { unit = [+a.value, +b.value]; paper(); $('unode').focus(); }); b.addEventListener('change', () => { unit = [+a.value, +b.value]; paper(); $('udir').focus(); }); }
   }
-  function show(on) { open = on && !!(r && r.bars); $('paper').hidden = !open; if (open) { $('paper').scrollTop = 0; paperwork(); $('paper').querySelector('button').focus({ preventScroll: true }); } else { redraw(); const b = $('solve'); if (b) b.focus({ preventScroll: true }); } }
+  function show(on) { const r = now(); if (on && key === 'env') { toast(W.envNone); return false; } if (on && !(r && r.bars)) { toast(r ? W.mech : W.empty); return false; } open = on; $('paper').hidden = !on; $('app').inert = on; if (on) { $('paper').scrollTop = 0; paper(); $('paper').querySelector('button').focus({ preventScroll: true }); } else { redraw(); const b = $('ribbon').querySelector('[data-k=solve]'); if (b) b.focus({ preventScroll: true }); } return on; }
 
-  // ---- start ----
-  function dress() {
-    W = Words[lang]; Draw.setLocale(lang); document.documentElement.lang = lang; $('tag').textContent = W.tag; $('toy').textContent = W.toy; $('views').setAttribute('aria-label', W.viewsFor); sheet.setAttribute('aria-label', W.s.h1);
-    $('tools').replaceChildren(...TOOLS.map((t) => { const b = button(`<svg viewBox="0 0 34 30" aria-hidden="true">${icon[t]}</svg>${W.tools[t]}`, () => { tool = t; chain = null; hover = null; render(); }); b.dataset.t = t; return b; }));
-    $('views').replaceChildren(...VIEWS.map((v) => { const b = button(W.views[v], () => { view = v; render(); }); b.dataset.v = v; if (/[NVM]/.test(v)) b.style.setProperty('--c', `var(--${v})`); return b; }));
-    $('corner').replaceChildren(button(W.undo, () => step(past, future)), button(W.redo, () => step(future, past)), button(W.fit, () => { frame(); redraw(); }), button(W.clear, () => { if (!s.bars.length) return; picked = null; chain = null; tool = 'bar'; change(() => { s = { ...empty(), step: s.step, stiff: s.stiff }; }); cam = null; redraw(); toast(W.gone); }));
-  }
+  // ---- keys, files, start ----
   addEventListener('keydown', (e) => {
-    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName); if (e.key === 'Escape') { if (open) show(false); else { chain = null; picked = null; tool = 'move'; render(); } return; } if (typing || open) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) step(future, past); else step(past, future); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); step(future, past); } else if ((e.key === 'Delete' || e.key === 'Backspace') && picked) { e.preventDefault(); const p = picked; picked = null; change(() => (p.node !== undefined ? Edit.removeNode(s, p.node) : Edit.removeBar(s, p.bar))); }
+    const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if ($('dialog').open) return; if (e.key === 'Escape') { if (open) show(false); else if (document.querySelector('.menu')) shut(); else { none(); setTool('move'); } return; }
+    if (c && k === 's') { e.preventDefault(); save(); return; } if (c && k === 'o') { e.preventDefault(); $('file').click(); return; } if (open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (c && k === 'z') { e.preventDefault(); if (e.shiftKey) step(future, past); else step(past, future); } else if (c && k === 'y') { e.preventDefault(); step(future, past); } else if (c && k === 'a') { e.preventDefault(); selectAll(); } else if (c || e.altKey) return; else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); erase(); } else if (k === 'b') setTool('bar'); else if (k === 'f') { wins.forEach((w) => { w.cam = null; }); redraw(); }
   });
-  addEventListener('hashchange', () => { const t = Edit.unpack(location.hash.slice(1)); if (t) { const b = snap(); s = t; picked = null; cam = null; commit(b); } else if (location.hash.length > 1) toast(W.badLink); });
-  new ResizeObserver(() => { if (s) { cam = null; redraw(); } }).observe(sheet);
-  dress(); const given = location.hash.slice(1); s = given ? Edit.unpack(given) : null; if (given && !s) setTimeout(() => toast(W.badLink), 300);
-  if (!s) { try { s = Edit.unpack(localStorage.getItem('tsuriai') || ''); } catch { /* no storage */ } } if (!s || !s.bars.length) s = Edit.EXAMPLES.portal(); solve(); render();
+  $('file').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const m = Edit.fromText(await f.text()); if (m) load(m); else toast(W.badFile); });
+  addEventListener('hashchange', () => { const t = Edit.unpack(location.hash.slice(1)); if (t) load(t); else if (location.hash.length > 1) toast(W.badLink); }); narrow.addEventListener('change', () => { wins.forEach((w) => { w.cam = null; }); render(); });
+  $('windows').append(makeWindow(0, 'load'), makeWindow(1, 'M')); if (narrow.matches) wins[0].view = 'M'; dress(); const given = location.hash.slice(1); s = given ? Edit.unpack(given) : null; if (given && !s) setTimeout(() => toast(W.badLink), 300);
+  if (!s) s = Edit.unpack(store.get('tsuriai') || ''); if (!s || !s.bars.length) { s = Edit.EXAMPLES.building(W.caseNames); s.title = W.ex.building; } key = s.combos.length ? 'k0' : 'c0'; check(); keep(); render(); new ResizeObserver(() => { wins.forEach((w) => { w.cam = null; }); redraw(); }).observe($('windows'));
 }());

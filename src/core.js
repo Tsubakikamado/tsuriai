@@ -128,8 +128,10 @@
   }
 
   // Work of two sets of forces over the bars: ∫ M·M'/EI + ∫ N·N'/EA. Also says how much each bar gives.
+  const straight = (p, q, a, b) => { const l = b - a, p0 = p[0] || 0, q0 = q[0] || 0, p1 = p[1] || 0, q1 = q[1] || 0, pa = p0 + p1 * a, pb = p0 + p1 * b, qa = q0 + q1 * a, qb = q0 + q1 * b; return l / 6 * (2 * pa * qa + 2 * pb * qb + pa * qb + pb * qa); };
+  const cross = (p, q, a, b) => (p.length < 3 && q.length < 3 ? straight(p, q, a, b) : area(pmul(p, q), a, b));
   function work(m, one, two) {
-    let sum = 0; const each = m.bars.map((b, i) => { let bend = 0, pull = 0; two[i].forEach((q, k) => { const p = one[i].length === 1 ? one[i][0] : one[i][k]; bend += area(pmul(p.M, q.M), q.from, q.to); pull += area(pmul(p.N, q.N), q.from, q.to); }); bend /= b.EI; pull /= b.EA; sum += bend + pull; return { bend, pull }; });
+    let sum = 0; const each = m.bars.map((b, i) => { let bend = 0, pull = 0; two[i].forEach((q, k) => { const p = one[i].length === 1 ? one[i][0] : one[i][k]; bend += cross(p.M, q.M, q.from, q.to); pull += cross(p.N, q.N, q.from, q.to); }); bend /= b.EI; pull /= b.EA; sum += bend + pull; return { bend, pull }; });
     return { sum, each };
   }
 
@@ -208,5 +210,11 @@
     return out;
   }
 
-  root.Core = { analyse, prepare, forces, stiffness, peaks, unitLoad, resting, pval, zeros, nameOf, SUPPORTS };
+  // Highest and lowest values of several answers for the same structure, bar by bar. Every peak of each one is among the points.
+  function envelope(list, key, n = 40) {
+    return list[0].bars.map((_, i) => { const L = list[0].model.bars[i].L, xs = new Set(); for (let k = 0; k <= n; k++) xs.add(L * k / n); for (const r of list) for (const p of peaks(r.bars[i], key)) xs.add(p.x); for (const r of list) for (const p of r.bars[i]) { xs.add(p.from); xs.add(p.to); }
+      const out = []; for (const x of [...xs].sort((a, b) => a - b)) { let hi = -Infinity, lo = Infinity; for (const r of list) for (const p of r.bars[i]) if (x >= p.from - 1e-12 && x <= p.to + 1e-12) { const v = pval(p[key], x); hi = Math.max(hi, v); lo = Math.min(lo, v); } out.push({ x, hi, lo }); } return out; });
+  }
+
+  root.Core = { analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, SUPPORTS };
 })(typeof module === 'object' && module.exports ? module.exports : window);
