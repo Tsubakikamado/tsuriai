@@ -12,8 +12,8 @@
     const q = r * r * (1 - Math.PI / 4), own = r ** 4 * (1 - 5 * Math.PI / 16) - q * (r * (10 - 3 * Math.PI) / (12 - 3 * Math.PI)) ** 2, y = h / 2 - f - r * (10 - 3 * Math.PI) / (12 - 3 * Math.PI); // each fillet: area, inertia about its centre, distance to the axis
     return { A: keep((2 * b * f + (h - 2 * f) * w + 4 * q) / 100), I: keep((b * h ** 3 / 12 - (b - w) * (h - 2 * f) ** 3 / 12 + 4 * (own + q * y * y)) / 1e4) };
   }
-  const PROFILES = {}; for (const [k, t] of Object.entries(ROLLED)) for (const p of t.split(';')) { const [n, d] = p.split(':'); PROFILES[`${k} ${n}`] = rolled(...d.split(',').map(Number)); }
-  const rectangle = (b, h) => ({ A: keep(b * h), I: keep(b * h ** 3 / 12) }), tube = (d, t) => { const e = d - 2 * t; return { A: keep(Math.PI * (d * d - e * e) / 400), I: keep(Math.PI * (d ** 4 - e ** 4) / 64 / 1e4) }; }; // cm; mm
-  const MATERIALS = { steel: { E: 210, g: 78.5 }, c25: { E: 31, g: 25 }, c30: { E: 33, g: 25 }, c40: { E: 35, g: 25 }, c24: { E: 11, g: 4.12 }, alu: { E: 70, g: 27 } }; // GPa, kN/m³
+  const PROFILES = {}; for (const [k, t] of Object.entries(ROLLED)) for (const p of t.split(';')) { const [n, d] = p.split(':'); PROFILES[`${k} ${n}`] = { ...rolled(...d.split(',').map(Number)), h: Number(d.split(',')[0]) / 10 }; }
+  const rectangle = (b, h) => ({ A: keep(b * h), I: keep(b * h ** 3 / 12), h }), tube = (d, t) => { const e = d - 2 * t; return { A: keep(Math.PI * (d * d - e * e) / 400), I: keep(Math.PI * (d ** 4 - e ** 4) / 64 / 1e4), h: d / 10 }; }; // cm; mm
+  const MATERIALS = { steel: { E: 210, g: 78.5, t: 12 }, c25: { E: 31, g: 25, t: 10 }, c30: { E: 33, g: 25, t: 10 }, c40: { E: 35, g: 25, t: 10 }, c24: { E: 11, g: 4.12, t: 5 }, alu: { E: 70, g: 27, t: 23 } }; // GPa, kN/m³, millionths per °C
   root.Sections = { PROFILES, MATERIALS, rectangle, tube, rolled };
 })(typeof module === 'object' && module.exports ? module.exports : window);

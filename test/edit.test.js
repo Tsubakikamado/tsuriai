@@ -3,7 +3,7 @@ const { Core } = require('../src/core.js'), { Edit } = require('../src/edit.js')
 const solve = (s, key = 'c0') => Core.analyse(Edit.loaded(s, key), { stiffAxis: s.stiff }), near = (a, b, t = 1e-8) => assert.ok(Math.abs(a - b) <= t * Math.max(1, Math.abs(b)), `${a} should be ${b}`);
 const sheet = () => Edit.blank();
 test('examples are what they say', () => {
-  const want = { simple: 0, gerber: 0, threehinge: 0, truss: 0, continuous: 2, portal: 3, braced: 1, building: 18, mechanism: -1 };
+  const want = { simple: 0, gerber: 0, threehinge: 0, truss: 0, continuous: 2, portal: 3, braced: 1, building: 18, bridge: 5, mechanism: -1 };
   for (const [k, f] of Object.entries(Edit.EXAMPLES)) { const r = solve(f()); assert.equal(r.state === 'mechanism' ? -1 : r.degree, want[k], k); if (r.gap !== undefined) assert.ok(r.gap < 1e-9, `${k} ${r.gap}`); }
 });
 test('templates of every size stand up', () => {
@@ -34,8 +34,8 @@ test('copies carry supports, loads and hinges, and share joints', () => { const 
 test('deleting a case keeps the others in place', () => { const s = Edit.EXAMPLES.building(), before = solve(s, 'c2'); Edit.removeCase(s, 1); const after = solve(s, 'c1'); before.reactions.forEach((r, i) => r.forEach((v, k) => near(v, after.reactions[i][k]))); assert.equal(s.combos[0].f.length, 2); assert.equal(Edit.removeSection(s, 0), false); s.sections.push(Edit.profile('IPE 80')); assert.equal(Edit.removeSection(s, 2), true); });
 test('a link or a file carries the whole model and rubbish is refused', () => {
   for (const f of Object.values(Edit.EXAMPLES)) { const s = f({ dead: 'Permañente', live: '活荷重', wind: 'V', all: 'C' }), t = Edit.unpack(Edit.pack(s)); assert.equal(Edit.toText(s), Edit.toText(t)); }
-  for (const bad of ['', 'x', btoa('[]'), btoa('["tsuriai",2,0.5,0,[["a",1,1,1,1]],[["c",0]],[],[["<b>",0,0,0,0]],[]]'), btoa('["tsuriai",2,0.5,0,[["a",1,1,1,1]],[["c",0]],[],[[0,0,0,0,0]],[[0,7,0,0]]]')]) assert.equal(Edit.unpack(bad), null);
-  assert.equal(Edit.fromText('["tsuriai",2,0.5,0,[["<img src=x onerror=1>",1,1,1,1]],[["c",0]],[],[],[]]').sections[0].name, 'img src=x onerror=1');
+  for (const bad of ['', 'x', btoa('[]'), btoa('["tsuriai",3,0.5,0,[["a",1,1,1,1,1,1]],[["c",0]],[],[["<b>",0,0,0,0]],[]]'), btoa('["tsuriai",3,0.5,0,[["a",1,1,1,1,1,1]],[["c",0]],[],[[0,0,0,0,0]],[[0,7,0,0]]]')]) assert.equal(Edit.unpack(bad), null);
+  assert.equal(Edit.fromText('["tsuriai",3,0.5,0,[["<img src=x onerror=1>",1,1,1,1,1,1]],[["c",0]],[],[],[]]').sections[0].name, 'img src=x onerror=1');
 });
 test('unit load gives the same movement as stiffness, isostatic or not', () => {
   for (const k of ['simple', 'threehinge', 'truss', 'continuous', 'portal', 'braced', 'building']) { const r = solve(Edit.EXAMPLES[k]()), big = Math.max(...r.d.flat().map(Math.abs)); r.model.nodes.forEach((n, i) => { for (const d of n.rigid ? [0, 1, 2] : [0, 1]) assert.ok(Math.abs(Core.unitLoad(r, i, d).sum - r.d[i][d]) < 1e-9 * big, `${k} ${i} ${d}`); }); }

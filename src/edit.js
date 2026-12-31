@@ -1,14 +1,17 @@
 // The model and the changes to it. Everything works on plain data:
-// { step, stiff, sections: [{ name, E, g, A, I }], cases: [{ name, self }], combos: [{ name, f: [factor of each case] }],
-//   nodes: [{ x, y, support, angle, hinge, loads: { case: [fx, fy, m] } }], bars: [{ a, b, hingeA, hingeB, sec, loads: [{ kind, c, … }] }] }
+// { step, stiff, sections: [{ name, E, g, A, I, h, t }], cases: [{ name, self }], combos: [{ name, f: [factor of each case] }],
+//   nodes: [{ x, y, support, angle, hinge, spring: [along, across, turning], loads: { case: [fx, fy, m] }, give: { case: [along, across (mm), turning (mrad)] } }], bars: [{ a, b, hingeA, hingeB, sec, loads: [{ kind, c, … }] }] }
 (function (root) {
   'use strict';
   const { Core, Sections } = root.Core ? root : { ...require('./core.js'), ...require('./sections.js') };
   const DIRS = ['down', 'right', 'across', 'snow'], TINY = 1e-6, tidy = (v) => Math.round(v * 1e9) / 1e9;
   const tidyName = (t, or = '?') => String(t).replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().slice(0, 40) || or; // names are written into the page, so nothing that could be markup
   const profile = (name, mat = 'steel') => ({ name, ...Sections.MATERIALS[mat], ...Sections.PROFILES[name] });
-  const blank = (caseName = 'G') => ({ title: '', step: 0.5, stiff: false, sections: [profile('IPE 300')], cases: [{ name: caseName, self: 0 }], combos: [], nodes: [], bars: [] });
-  const newBar = (a, b, sec = 0, more = {}) => ({ a, b, hingeA: false, hingeB: false, sec, loads: [], ...more }), newNode = (x, y, more = {}) => ({ x, y, support: 'free', angle: 0, hinge: false, loads: {}, ...more });
+  // axles: [distance to the first one (m), load (kN)]
+  const coach = (x) => [[x + 2.5, 150], [x + 5, 150], [x + 20, 150], [x + 22.5, 150]], fromFirst = (l) => l.map(([x, p]) => [x - l[0][0], p]);
+  const TRAINS = { axles: [[0, 250], [1.6, 250], [3.2, 250], [4.8, 250]], one: [[0, 100]], truck: [[0, 60], [3.5, 120], [4.9, 120]], coaches: fromFirst([0, 25, 50, 75].flatMap(coach)) };
+  const blank = (caseName = 'G') => ({ title: '', step: 0.5, stiff: false, sections: [profile('IPE 300')], cases: [{ name: caseName, self: 0 }], combos: [], nodes: [], bars: [], train: TRAINS.axles.slice() });
+  const newBar = (a, b, sec = 0, more = {}) => ({ a, b, hingeA: false, hingeB: false, sec, loads: [], ...more }), newNode = (x, y, more = {}) => ({ x, y, support: 'free', angle: 0, hinge: false, spring: [0, 0, 0], loads: {}, give: {}, ...more });
   const length = (s, b) => Math.hypot(s.nodes[b.b].x - s.nodes[b.a].x, s.nodes[b.b].y - s.nodes[b.a].y), nodeAt = (s, x, y) => s.nodes.findIndex((n) => Math.hypot(n.x - x, n.y - y) < TINY);
   const weight = (sec) => sec.g * sec.A * 1e-4; // kN/m
 
@@ -17,8 +20,8 @@
   // the structure with only the loads of one case or combination, as the solver wants it
   function loaded(s, key) {
     const f = factors(s, key), own = s.cases.reduce((t, c, i) => t + (f[i] || 0) * c.self, 0);
-    const nodes = s.nodes.map((n) => { const q = [0, 0, 0]; for (const [c, v] of Object.entries(n.loads)) for (let k = 0; k < 3; k++) q[k] += (f[c] || 0) * v[k]; return { x: n.x, y: n.y, support: n.support, angle: n.angle, hinge: n.hinge, fx: q[0], fy: q[1], m: n.hinge ? 0 : q[2] }; });
-    const bars = s.bars.map((b) => { const c = s.sections[b.sec], loads = []; for (const l of b.loads) { const k = f[l.c] || 0; if (k) loads.push(l.kind === 'line' ? { ...l, q1: l.q1 * k, q2: l.q2 * k } : l.kind === 'point' ? { ...l, p: l.p * k } : { ...l, m: l.m * k }); } if (own) loads.push({ kind: 'line', dir: 'down', q1: weight(c) * own, q2: weight(c) * own, own: true }); return { a: b.a, b: b.b, hingeA: b.hingeA, hingeB: b.hingeB, E: c.E, A: c.A, I: c.I, section: c.name, loads }; });
+    const nodes = s.nodes.map((n) => { const q = [0, 0, 0]; for (const [c, v] of Object.entries(n.loads)) for (let k = 0; k < 3; k++) q[k] += (f[c] || 0) * v[k]; const give = [0, 0, 0]; for (const [c, v] of Object.entries(n.give)) for (let k = 0; k < 3; k++) give[k] += (f[c] || 0) * v[k] / 1000; return { x: n.x, y: n.y, support: n.support, angle: n.angle, hinge: n.hinge, spring: n.spring, give, fx: q[0], fy: q[1], m: n.hinge ? 0 : q[2] }; });
+    const bars = s.bars.map((b) => { const c = s.sections[b.sec], loads = []; for (const l of b.loads) { const k = f[l.c] || 0; if (k) loads.push(l.kind === 'line' ? { ...l, q1: l.q1 * k, q2: l.q2 * k } : l.kind === 'point' ? { ...l, p: l.p * k } : l.kind === 'heat' ? { ...l, mean: l.mean * k, diff: l.diff * k } : { ...l, m: l.m * k }); } if (own) loads.push({ kind: 'line', dir: 'down', q1: weight(c) * own, q2: weight(c) * own, own: true }); return { a: b.a, b: b.b, hingeA: b.hingeA, hingeB: b.hingeB, E: c.E, A: c.A, I: c.I, h: c.h / 100, alpha: c.t * 1e-6, section: c.name, loads }; });
     return { nodes, bars, stiff: s.stiff };
   }
 
@@ -26,7 +29,7 @@
   function split(s, i, t) {
     const b = s.bars[i], p = s.nodes[b.a], q = s.nodes[b.b]; if (t <= TINY) return b.a; if (t >= 1 - TINY) return b.b;
     const n = s.nodes.push(newNode(tidy(p.x + (q.x - p.x) * t), tidy(p.y + (q.y - p.y) * t))) - 1, one = [], two = [];
-    for (const l of b.loads) { if (l.kind === 'line') { const mid = l.q1 + (l.q2 - l.q1) * t; one.push({ ...l, q2: mid }); two.push({ ...l, q1: mid }); } else if (l.at <= t) one.push({ ...l, at: l.at / t }); else two.push({ ...l, at: (l.at - t) / (1 - t) }); }
+    for (const l of b.loads) { if (l.kind === 'line') { const mid = l.q1 + (l.q2 - l.q1) * t; one.push({ ...l, q2: mid }); two.push({ ...l, q1: mid }); } else if (l.kind === 'heat') { one.push({ ...l }); two.push({ ...l }); } else if (l.at <= t) one.push({ ...l, at: l.at / t }); else two.push({ ...l, at: (l.at - t) / (1 - t) }); }
     s.bars.push({ ...b, a: n, hingeA: false, loads: two }); s.bars[i] = { ...b, b: n, hingeB: false, loads: one }; return n;
   }
   // the joint at a point, making one (and cutting the bar it falls on) if needed
@@ -49,28 +52,30 @@
   function settle(s, i) {
     const n = s.nodes[i], j = s.nodes.findIndex((o, k) => k !== i && Math.hypot(o.x - n.x, o.y - n.y) < TINY); if (j < 0) return i;
     for (const b of s.bars) { if (b.a === i) b.a = j; if (b.b === i) b.b = j; }
-    const o = s.nodes[j]; if (o.support === 'free') { o.support = n.support; o.angle = n.angle; } for (const [c, v] of Object.entries(n.loads)) o.loads[c] = (o.loads[c] || [0, 0, 0]).map((x, k) => x + v[k]);
+    const o = s.nodes[j]; if (o.support === 'free') { o.support = n.support; o.angle = n.angle; } for (const w of ['loads', 'give']) for (const [c, v] of Object.entries(n[w])) o[w][c] = (o[w][c] || [0, 0, 0]).map((x, k) => x + v[k]); o.spring = o.spring.map((x, k) => x + n.spring[k]);
     const seen = new Set(); s.bars = s.bars.filter((b) => { const k = [b.a, b.b].sort().join(); if (b.a === b.b || seen.has(k)) return false; seen.add(k); return true; }); return clean(s)[j];
   }
   // copies bars with everything on them, n times, each dx, dy further
   function repeat(s, bars, dx, dy, n) {
-    let made = 0; for (let k = 1; k <= n; k++) for (const i of bars) { const b = s.bars[i], from = [s.nodes[b.a], s.nodes[b.b]], ends = from.map((o) => { const x = tidy(o.x + dx * k), y = tidy(o.y + dy * k), old = nodeAt(s, x, y); if (old >= 0) return old; const j = joint(s, x, y); Object.assign(s.nodes[j], { support: o.support, angle: o.angle, hinge: o.hinge, loads: JSON.parse(JSON.stringify(o.loads)) }); return j; }); if (ends[0] === ends[1] || linked(s, ...ends)) continue; s.bars.push({ ...JSON.parse(JSON.stringify(b)), a: ends[0], b: ends[1] }); made++; }
+    let made = 0; for (let k = 1; k <= n; k++) for (const i of bars) { const b = s.bars[i], from = [s.nodes[b.a], s.nodes[b.b]], ends = from.map((o) => { const x = tidy(o.x + dx * k), y = tidy(o.y + dy * k), old = nodeAt(s, x, y); if (old >= 0) return old; const j = joint(s, x, y); Object.assign(s.nodes[j], { support: o.support, angle: o.angle, hinge: o.hinge, spring: o.spring.slice(), loads: JSON.parse(JSON.stringify(o.loads)), give: JSON.parse(JSON.stringify(o.give)) }); return j; }); if (ends[0] === ends[1] || linked(s, ...ends)) continue; s.bars.push({ ...JSON.parse(JSON.stringify(b)), a: ends[0], b: ends[1] }); made++; }
     return made;
   }
-  function removeCase(s, i) { if (s.cases.length < 2) return false; const down = (c) => (c > i ? c - 1 : c); s.cases.splice(i, 1); s.combos.forEach((k) => k.f.splice(i, 1)); s.bars.forEach((b) => { b.loads = b.loads.filter((l) => l.c !== i); b.loads.forEach((l) => { l.c = down(l.c); }); }); s.nodes.forEach((n) => { n.loads = Object.fromEntries(Object.entries(n.loads).filter(([c]) => +c !== i).map(([c, v]) => [down(+c), v])); }); return true; }
+  function removeCase(s, i) { if (s.cases.length < 2) return false; const down = (c) => (c > i ? c - 1 : c); s.cases.splice(i, 1); s.combos.forEach((k) => k.f.splice(i, 1)); s.bars.forEach((b) => { b.loads = b.loads.filter((l) => l.c !== i); b.loads.forEach((l) => { l.c = down(l.c); }); }); s.nodes.forEach((n) => { for (const w of ['loads', 'give']) n[w] = Object.fromEntries(Object.entries(n[w]).filter(([c]) => +c !== i).map(([c, v]) => [down(+c), v])); }); return true; }
   function removeSection(s, i) { if (s.sections.length < 2 || s.bars.some((b) => b.sec === i)) return false; s.sections.splice(i, 1); s.bars.forEach((b) => { if (b.sec > i) b.sec--; }); return true; }
-  const setLoad = (n, c, k, v) => { const q = n.loads[c] || [0, 0, 0]; q[k] = v; if (q.some(Boolean)) n.loads[c] = q; else delete n.loads[c]; };
+  const setLoad = (n, c, k, v, what = 'loads') => { const q = n[what][c] || [0, 0, 0]; q[k] = v; if (q.some(Boolean)) n[what][c] = q; else delete n[what][c]; };
 
   // ---- to and from text. Used by files and links, so everything is checked on the way in ----
-  const SUP = ['free', 'roller', 'pin', 'guide', 'fixed'], KIND = ['line', 'point', 'moment'], r6 = (v) => +(+v).toFixed(6), r9 = (v) => +(+v).toFixed(9);
-  const flat = (s) => ['tsuriai', 2, r6(s.step), s.stiff ? 1 : 0, s.sections.map((c) => [c.name, c.E, c.g, c.A, c.I]), s.cases.map((c) => [c.name, c.self]), s.combos.map((k) => [k.name, ...k.f]), s.nodes.map((n) => [r6(n.x), r6(n.y), SUP.indexOf(n.support), r6(n.angle), n.hinge ? 1 : 0, ...Object.entries(n.loads).map(([c, v]) => [+c, ...v.map(r6)])]), s.bars.map((b) => [b.a, b.b, (b.hingeA ? 1 : 0) + (b.hingeB ? 2 : 0), b.sec, ...b.loads.map((l) => (l.kind === 'line' ? [0, l.c, DIRS.indexOf(l.dir), r6(l.q1), r6(l.q2)] : l.kind === 'point' ? [1, l.c, DIRS.indexOf(l.dir), r6(l.p), r9(l.at)] : [2, l.c, 0, r6(l.m), r9(l.at)]))]), s.title || ''];
+  const SUP = ['free', 'roller', 'pin', 'guide', 'fixed'], KIND = ['line', 'point', 'moment', 'heat'], r6 = (v) => +(+v).toFixed(6), r9 = (v) => +(+v).toFixed(9);
+  const flat = (s) => ['tsuriai', 3, r6(s.step), s.stiff ? 1 : 0, s.sections.map((c) => [c.name, c.E, c.g, c.A, c.I, c.h, c.t]), s.cases.map((c) => [c.name, c.self]), s.combos.map((k) => [k.name, ...k.f]), s.nodes.map((n) => [r6(n.x), r6(n.y), SUP.indexOf(n.support), r6(n.angle), n.hinge ? 1 : 0, ...Object.entries(n.loads).map(([c, v]) => [+c, ...v.map(r6)])]), s.bars.map((b) => [b.a, b.b, (b.hingeA ? 1 : 0) + (b.hingeB ? 2 : 0), b.sec, ...b.loads.map((l) => (l.kind === 'line' ? [0, l.c, DIRS.indexOf(l.dir), r6(l.q1), r6(l.q2)] : l.kind === 'point' ? [1, l.c, DIRS.indexOf(l.dir), r6(l.p), r9(l.at)] : l.kind === 'heat' ? [3, l.c, 0, r6(l.mean), r6(l.diff)] : [2, l.c, 0, r6(l.m), r9(l.at)]))]), s.title || '', s.nodes.flatMap((n, i) => (n.spring.some(Boolean) || Object.keys(n.give).length ? [[i, ...n.spring.map(r6), ...Object.entries(n.give).map(([c, v]) => [+c, ...v.map(r6)])]] : [])), s.bars.flatMap((b, i) => (b.road ? [i] : [])), s.train.map((a) => a.map(r6))];
   function read(o) {
     try {
       const num = (v, lo = -1e6, hi = 1e6) => { if (typeof v !== 'number' || !(v >= lo && v <= hi)) throw 0; return v; }, whole = (v, n) => { if (!Number.isInteger(v) || v < 0 || v >= n) throw 0; return v; }, few = (l, n, least = 0) => { if (!Array.isArray(l) || l.length > n || l.length < least) throw 0; return l; };
-      const [what, version, step, stiff, sections, cases, combos, nodes, bars, title] = o; if (what !== 'tsuriai' || version !== 2) return null; few(sections, 60, 1); few(cases, 30, 1); few(combos, 60); few(nodes, 400); few(bars, 600);
-      const s = { title: title ? tidyName(title, '') : '', step: num(step, 0.01, 10), stiff: !!stiff, sections: sections.map((c) => ({ name: tidyName(c[0]), E: num(c[1], 1e-3), g: num(c[2], 0, 1e3), A: num(c[3], 1e-3), I: num(c[4], 1e-3, 1e9) })), cases: cases.map((c) => ({ name: tidyName(c[0]), self: num(c[1], -100, 100) })), combos: combos.map((k) => ({ name: tidyName(k[0]), f: cases.map((_, i) => num(k[i + 1], -100, 100)) })) };
+      const [what, version, step, stiff, sections, cases, combos, nodes, bars, title, soft = [], road = [], train] = o; if (what !== 'tsuriai' || (version !== 3 && version !== 2)) return null; few(sections, 60, 1); few(cases, 30, 1); few(combos, 60); few(nodes, 400); few(bars, 600);
+      const s = { title: title ? tidyName(title, '') : '', step: num(step, 0.01, 10), stiff: !!stiff, sections: sections.map((c) => ({ name: tidyName(c[0]), E: num(c[1], 1e-3), g: num(c[2], 0, 1e3), A: num(c[3], 1e-3), I: num(c[4], 1e-3, 1e9), h: version === 2 ? (Sections.PROFILES[c[0]] || { h: 30 }).h : num(c[5], 1e-3), t: version === 2 ? (c[1] === 210 ? 12 : 10) : num(c[6], 0, 1e3) })), cases: cases.map((c) => ({ name: tidyName(c[0]), self: num(c[1], -100, 100) })), combos: combos.map((k) => ({ name: tidyName(k[0]), f: cases.map((_, i) => num(k[i + 1], -100, 100)) })) };
       s.nodes = nodes.map((n) => newNode(num(n[0]), num(n[1]), { support: SUP[whole(n[2], 5)], angle: num(n[3], -360, 360), hinge: !!n[4], loads: Object.fromEntries(few(n.slice(5), 30).map((l) => [whole(l[0], cases.length), [num(l[1]), num(l[2]), num(l[3])]])) }));
-      s.bars = bars.map((b) => ({ a: whole(b[0], nodes.length), b: whole(b[1], nodes.length), hingeA: !!(b[2] & 1), hingeB: !!(b[2] & 2), sec: whole(b[3], sections.length), loads: few(b.slice(4), 60).map((l) => { const kind = KIND[whole(l[0], 3)], c = whole(l[1], cases.length), dir = DIRS[whole(l[2], 4)]; return kind === 'line' ? { kind, c, dir, q1: num(l[3]), q2: num(l[4]) } : kind === 'point' ? { kind, c, dir, p: num(l[3]), at: num(l[4], 0, 1) } : { kind, c, m: num(l[3]), at: num(l[4], 0, 1) }; }) }));
+      s.bars = bars.map((b) => ({ a: whole(b[0], nodes.length), b: whole(b[1], nodes.length), hingeA: !!(b[2] & 1), hingeB: !!(b[2] & 2), sec: whole(b[3], sections.length), loads: few(b.slice(4), 60).map((l) => { const kind = KIND[whole(l[0], 4)], c = whole(l[1], cases.length), dir = DIRS[whole(l[2], 4)]; return kind === 'line' ? { kind, c, dir, q1: num(l[3]), q2: num(l[4]) } : kind === 'point' ? { kind, c, dir, p: num(l[3]), at: num(l[4], 0, 1) } : kind === 'heat' ? { kind, c, mean: num(l[3], -2e3, 2e3), diff: num(l[4], -2e3, 2e3) } : { kind, c, m: num(l[3]), at: num(l[4], 0, 1) }; }) }));
+      for (const q of few(soft, 400)) { const n = s.nodes[whole(q[0], nodes.length)]; n.spring = [1, 2, 3].map((k) => num(q[k], 0, 1e12)); n.give = Object.fromEntries(few(q.slice(4), 30).map((l) => [whole(l[0], cases.length), [num(l[1]), num(l[2]), num(l[3])]])); }
+      for (const i of few(road, 600)) s.bars[whole(i, bars.length)].road = true; s.train = train ? few(train, 200, 1).map((a) => [num(a[0], 0, 1e4), num(a[1])]) : TRAINS.axles.slice();
       if (s.bars.some((b) => length(s, b) < 1e-3)) return null; clean(s); return s;
     } catch { return null; }
   }
@@ -101,7 +106,8 @@
     portal: (t = T0) => make([[0, 0, 'fixed'], [0, 4], [6, 4], [6, 0, 'fixed']], [[0, 1, [line(5, 'right')], 1], [1, 2, [line(18)]], [2, 3, [], 1]], ['IPE 300', 'HEB 200'], [t.all]),
     braced: (t = T0) => make([[0, 0, 'pin', H], [4, 0, 'pin', H], [4, 3, 'free', H], [0, 3, 'free', { ...H, ...at(30, 0) }]], [[0, 3], [3, 2, [], 1], [2, 1], [0, 2, [], 1], [3, 1, [], 1]], ['HEB 200', 'IPE 200'], [t.all]),
     building: (t = T0) => TEMPLATES.frame.make({ n: 2, f: 3, l: 5, h: 3 }, t),
+    bridge: (t = T0) => { const s = make([[0, 8, 'roller'], [15, 8], [35, 8], [50, 8, 'roller'], [15, 0, 'fixed'], [35, 0, 'fixed']], [[0, 1, [line(12)]], [1, 2, [line(12)]], [2, 3, [line(12)]], [4, 1, [], 1], [5, 2, [], 1]], ['HEB 600', 'HEB 400'], [t.dead]); s.bars.slice(0, 3).forEach((b) => { b.road = true; }); s.step = 1; s.train = TRAINS.coaches.map((a) => a.slice()); return s; },
     mechanism: (t = T0) => make([[0, 0, 'pin'], [0, 4, 'free', { ...H, ...at(10, 0) }], [6, 4, 'free', H], [6, 0, 'pin']], [[0, 1, [], 1], [1, 2, [line(10)]], [2, 3, [], 1]], ['IPE 300', 'HEB 200'], [t.all]),
   };
-  root.Edit = { DIRS, EXAMPLES, TEMPLATES, blank, profile, newBar, newNode, tidyName, weight, factors, loaded, split, joint, link, clean, remove, settle, repeat, removeCase, removeSection, setLoad, length, nodeAt, toText, fromText, pack, unpack };
+  root.Edit = { TRAINS, DIRS, EXAMPLES, TEMPLATES, blank, profile, newBar, newNode, tidyName, weight, factors, loaded, split, joint, link, clean, remove, settle, repeat, removeCase, removeSection, setLoad, length, nodeAt, toText, fromText, pack, unpack };
 })(typeof module === 'object' && module.exports ? module.exports : window);
