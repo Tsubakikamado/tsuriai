@@ -39,7 +39,7 @@
     const D = solve(A, left); D.forEach((d, k) => d.forEach((v, i) => { X[k][i] += v; })); return X;
   }
 
-  const SUPPORTS = { free: [0, 0, 0], roller: [0, 1, 0], pin: [1, 1, 0], guide: [0, 1, 1], fixed: [1, 1, 1] }; // along, across, turning
+  const SUPPORTS = { free: [0, 0, 0], roller: [0, 1, 0], pin: [1, 1, 0], guide: [0, 1, 1], fixed: [1, 1, 1], rollx: [1, 0, 0], guidex: [1, 0, 1], turn: [0, 0, 1] }; // along, across, turning: every way of holding a joint
   const RAD = Math.PI / 180;
 
   // Puts the drawing into numbers. s: { nodes: [{ x, y, support, angle, hinge, fx, fy, m }], bars: [{ a, b, hingeA, hingeB, E, A, I, loads }] }

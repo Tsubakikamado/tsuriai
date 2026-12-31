@@ -2,7 +2,7 @@
 
 **Plane frame analysis in your browser, with the whole solution worked out by hand.**
 
-![A train crossing a viaduct while its bending moments change, its vibration, a building frame with its envelope, and a solution by virtual work](docs/tsuriai.gif)
+![Drawing a frame and running it, a train crossing a viaduct while its bending moments change, a building frame with its envelope and stresses, and a solution by virtual work](docs/tsuriai.gif)
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
@@ -18,10 +18,11 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | | |
 | --- | --- |
 | **Model** | Start from a blank sheet, a template (continuous beam, building frame, truss) or a **DXF** drawing. Box selection, bulk edits, replicate, undo. |
-| **Supports** | Pins, rollers, sliders, fixed ends, at any angle. **Springs** and **settlements**. Hinges anywhere. |
+| **Supports** | Choose what each one holds: X, Y, turning, or any mix, at any angle. **Springs** and **settlements**. Hinges anywhere. |
 | **Loads** | Forces, moments, line loads, self-weight and **temperature** (even or from one face to the other). |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, tubes or your own values, in steel, concrete, timber or aluminium. |
 | **Load cases** | Combinations with your own factors, and their **envelope**. No code is applied for you. |
+| **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
 | **Results** | Axial force, shear, moment, deflected shape, reactions and **stress**. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Buckling** | Load factor and shape of the first three modes. |
