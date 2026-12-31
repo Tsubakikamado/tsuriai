@@ -36,7 +36,7 @@ Move the mouse along the bar to read the forces and the deflection at any point.
 
 ![Parts of the window](img/en-ventana.webp)
 
-- **Steps**, on the left: Model, Loads, Analysis, Results, Concrete and Report. Each one shows its tools at the top. Go back and forth as you like.
+- **Steps**, on the left: Model, Loads, Combinations, Analysis, Results, Concrete and Report. Each one shows its tools at the top. Go back and forth as you like.
 - **Coloured dot on Analysis**: orange, it has to be run; green, solved; red, the structure cannot be solved.
 - **Options bar**, under the tools: what the tool in your hand is about to place, such as the value of a load.
 - **Model**: load cases, combinations and sections. Press a section to select all its bars.
@@ -91,7 +91,20 @@ In level bars, the depth of the section is vertical.
 
 **Load cases.** Keep loads apart by where they come from: dead, live, wind. In **Load cases**, type 1 in **Self-weight** for the one that should include it.
 
-**Combinations.** They add the load cases with the factors you enter. The program applies no code: you choose them. With two or more combinations you get the **Envelope**, with the largest and smallest value at each point.
+### Combinations
+
+You define them, in the **Combinations** step. A new model brings none, and until there are some the results are shown for each load case.
+
+![The combinations page](img/en-combinaciones.webp)
+
+- Each row is a combination and each column, a load case. Press **New combination** and write the factors; an empty box is 0.
+- The name is optional. Without one, it is called by its sum: “1.2 G + 1.6 Q”.
+- **Enter** goes down a row. You can also paste a block from a spreadsheet.
+- **In the envelope** decides whether that combination counts in the largest and smallest values. The **Envelope** appears when two or more are ticked.
+
+**Make them with my factors** puts many together at once. Say whether each load case is permanent or variable, write your γ and ψ, and choose ULS, SLS characteristic, frequent or quasi-permanent. The boxes come empty and the program remembers yours for next time. If you ask for ULS and SLS together, the SLS ones stay out of the envelope.
+
+The program applies no code, and it does not know when two loads cannot act together, such as wind from one side and from the other. Look through the list and delete the ones that make no sense.
 
 At the top, **Results for** chooses the load case or combination you are looking at.
 
@@ -157,7 +170,7 @@ It lacks supports or has too many hinges. In Properties, with nothing selected, 
 
 **Slender columns.** If a bar passes the slenderness limit, the program tells you. You have two ways: work in second order, or use the **Slender column** tab with its buckling length. Do not use both at once, because you would count the effect twice.
 
-**Prestress.** Enter the stress of the tendons **after losses**: the program does not work them out. When you press OK, the load case **Prestress (P)** is made. The path is set in the properties of each bar: how far the tendons rise at the ends and in the middle. The diagrams show only the prestress forces that come from the restraints; the check also counts the rest.
+**Prestress.** Enter the stress of the tendons **after losses**: the program does not work them out. When you press OK, the load case **Prestress (P)** is made, and you add it to your combinations with the factor you want. The path is set in the properties of each bar: how far the tendons rise at the ends and in the middle. The diagrams show only the prestress forces that come from the restraints; the check also counts the rest.
 
 ## Solution and report
 

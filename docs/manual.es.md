@@ -36,7 +36,7 @@ Pasa el ratón por la barra y verás los esfuerzos y la flecha de cada punto. Pa
 
 ![Partes de la ventana](img/es-ventana.webp)
 
-- **Pasos**, a la izquierda: Modelo, Cargas, Análisis, Resultados, Hormigón y Memoria. Cada paso enseña arriba sus herramientas. Puedes ir y volver cuando quieras.
+- **Pasos**, a la izquierda: Modelo, Cargas, Combinaciones, Análisis, Resultados, Hormigón y Memoria. Cada paso enseña arriba sus herramientas. Puedes ir y volver cuando quieras.
 - **Punto de color en Análisis**: naranja, falta ejecutar; verde, calculado; rojo, la estructura no se puede resolver.
 - **Barra de opciones**, bajo las herramientas: lo que va a poner la herramienta que tienes en la mano, como el valor de una carga.
 - **Modelo**: hipótesis, combinaciones y secciones. Pulsa una sección y se seleccionan todas sus barras.
@@ -91,7 +91,20 @@ En barras horizontales, el canto de la sección queda en vertical.
 
 **Hipótesis.** Separa las cargas por su origen: permanente, uso, viento. En **Hipótesis**, escribe 1 en **Peso propio** en la que deba llevarlo.
 
-**Combinaciones.** Suma las hipótesis con los coeficientes que pongas. El programa no aplica ninguna norma: los eliges tú. Con dos o más combinaciones aparece la **Envolvente**, con el máximo y el mínimo en cada punto.
+### Combinaciones
+
+Las defines tú, en el paso **Combinaciones**. Un modelo nuevo no trae ninguna, y mientras no las haya los resultados se ven por hipótesis.
+
+![El apartado de combinaciones](img/es-combinaciones.webp)
+
+- Cada fila es una combinación y cada columna, una hipótesis. Pulsa **Nueva combinación** y escribe los coeficientes; una casilla vacía vale 0.
+- El nombre es opcional. Sin nombre, se llama como su suma: «1,2 G + 1,6 Q».
+- Con **Intro** bajas de fila. También puedes pegar un bloque de una hoja de cálculo.
+- **En la envolvente** decide si esa combinación cuenta en el máximo y el mínimo. La **Envolvente** aparece cuando hay dos o más marcadas.
+
+**Generar con mis coeficientes** monta muchas de una vez. Di si cada hipótesis es permanente o variable, escribe tus γ y ψ, y elige ELU, ELS característica, frecuente o cuasipermanente. Las casillas vienen vacías y el programa recuerda las tuyas para la próxima. Si pides ELU y ELS a la vez, las de ELS quedan fuera de la envolvente.
+
+El programa no aplica ninguna norma ni sabe si dos cargas son incompatibles, como el viento de un lado y del otro. Repasa la lista y borra las que no tengan sentido.
 
 Arriba, en **Resultados de**, eliges qué hipótesis o combinación estás viendo.
 
@@ -157,7 +170,7 @@ Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pu
 
 **Pilares esbeltos.** Si una barra pasa de la esbeltez límite, el programa avisa. Tienes dos caminos: calcular en segundo orden, o usar la pestaña **Pilar esbelto** con su longitud de pandeo. No uses los dos a la vez, porque contarías el efecto dos veces.
 
-**Pretensado.** Escribe la tensión de los tendones **después de las pérdidas**: el programa no las calcula. Al aceptar se crea la hipótesis **Pretensado (P)**. El trazado se da en Propiedades de cada barra: cuánto suben los tendones en los extremos y en el centro. En los diagramas se ven solo los esfuerzos hiperestáticos del pretensado; la comprobación cuenta también los isostáticos.
+**Pretensado.** Escribe la tensión de los tendones **después de las pérdidas**: el programa no las calcula. Al aceptar se crea la hipótesis **Pretensado (P)**, que añades a tus combinaciones con el coeficiente que quieras. El trazado se da en Propiedades de cada barra: cuánto suben los tendones en los extremos y en el centro. En los diagramas se ven solo los esfuerzos hiperestáticos del pretensado; la comprobación cuenta también los isostáticos.
 
 ## Resolución y memoria
 

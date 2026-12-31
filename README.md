@@ -30,7 +30,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Prestress** | Straight or parabolic tendons in each bar, with their forces from the restraints. You enter the stress after losses. |
 | **Concrete check** | Every concrete bar against its forces, in colour and in a table: how much of its strength is used, where and in which combination. |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
-| **Load cases** | Combinations with your own factors, and their **envelope**. No code is applied for you. |
+| **Load combinations** | You write them, in a table like a spreadsheet, or let the program put them together from **your own** γ and ψ factors (ultimate, characteristic, frequent, quasi-permanent). You choose which ones enter the **envelope**. None come filled in, and no code is applied for you. |
 | **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
 | **Results** | Axial force, shear and moment both ways, torsion, deflected shape, reactions and **stress**, in colour on the surface of the bars. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
