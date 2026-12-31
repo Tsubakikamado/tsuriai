@@ -1,7 +1,7 @@
 // Puts everything into one index.html that works by double-clicking it. Run: node scripts/build.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const parts = { '/*style.css*/': read('src/style.css'), '/*scripts*/': ['core', 'sections', 'edit', 'moving', 'modes', 'dxf', 'words', 'icons', 'draw', 'solution', 'app'].map((n) => read(`src/${n}.js`)).join('\n') };
+const parts = { '/*style.css*/': read('src/style.css'), '/*scripts*/': ['core', 'sections', 'edit', 'moving', 'modes', 'dxf', 'words', 'icons', 'draw', 'draw3', 'solution', 'app'].map((n) => read(`src/${n}.js`)).join('\n') };
 let html = read('src/index.html');
 for (const [mark, text] of Object.entries(parts)) { if (/<\/(script|style)/i.test(text)) throw new Error(`closing tag inside ${mark}`); html = html.replace(mark, () => text); }
 html = html.replace('<head>', '<head>\n<!-- Tsuriai, MIT licence. This file is built from src/. -->');

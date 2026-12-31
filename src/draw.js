@@ -18,8 +18,7 @@
 
   // what is drawn on a bar: line loads in the same direction become their sum; weight is added to others but not drawn alone
   function shownLoads(b) { const sum = {}, rest = []; for (const l of b.loads) if (l.kind !== 'line') rest.push(l); else { const o = sum[l.dir] || (sum[l.dir] = { kind: 'line', dir: l.dir, q1: 0, q2: 0, own: true }); o.q1 += l.q1; o.q2 += l.q2; if (!l.own) o.own = false; } return [...Object.values(sum).filter((l) => !l.own && (l.q1 || l.q2)), ...rest]; }
-  const HOLD = Core.SUPPORTS;
-  // support seen as what it holds: along t, across w, turning. Drawn at the origin with t to the right.
+    // support seen as what it holds: along t, across w, turning. Drawn at the origin with t to the right.
   function supportGlyph([t, w, r], z = 1) {
     const hatch = (x0, x1, y) => { let d = `M${x0} ${y}H${x1}`; for (let x = x0 + 4; x <= x1; x += 6) d += `M${x} ${y}l-5 6`; return d; }, wheels = (y) => [-7, 0, 7].map((x) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('');
     let g = '';
@@ -46,6 +45,12 @@
     return ['pos', 'neg'].map((c) => (ribs[c] ? `<path class="rib ${c}" d="${ribs[c]}"/>` : '') + (line[c] ? `<path class="dia ${c}" d="${line[c]}"/>` : '')).join('');
   }
 
+  function words(labels, { w, h, size }) {
+    const boxes = [], out = []; labels.sort((a, b) => b.weight - a.weight);
+    for (const l of labels) { const W = l.text.replace(/<[^>]*>/g, '').length * size * 0.56 + 4, H = size * 1.18; if (boxes.some((q) => q.text === l.text && Math.hypot(q.at[0] - l.x, q.at[1] - l.y) < 4)) continue; for (const d of l.ax || l.ay ? [6, 14, 24, 36] : [0]) { const cx = l.x + l.ax * (d + W / 2 * Math.min(1, Math.abs(l.ax) * 1.2)), cy = l.y + l.ay * (d + H / 2), x = Math.min(w - W / 2 - 2, Math.max(W / 2 + 2, cx)), y = Math.min(h - H / 2, Math.max(H / 2, cy)), box = [x - W / 2, y - H / 2, x + W / 2, y + H / 2]; if (boxes.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue; box.text = l.text; box.at = [l.x, l.y]; boxes.push(box); out.push(`<text class="t-${l.cls}" x="${f1(x)}" y="${f1(y + size * 0.36)}" font-size="${size}">${l.text}</text>`); break; } }
+    return out.join('');
+  }
+
   // o: { w, h, cam, view: 'load' | 'N' | 'V' | 'M' | 'def', result, bars (pieces to draw instead of the result's), picked, loads, reactions, names, holds, cuts, marks, motion, small }
   function draw(s, o) {
     const { w, h, cam, view = 'load', result: r } = o, P = (x, y) => [cam.x + x * cam.k, cam.y - y * cam.k], at = (n) => P(n.x, n.y), out = [], labels = [], geo = s.bars.map((b) => { const a = s.nodes[b.a], c = s.nodes[b.b], [x0, y0] = at(a), [x1, y1] = at(c), l = Math.hypot(x1 - x0, y1 - y0) || 1; return { x0, y0, x1, y1, l, u: (x1 - x0) / l, v: (y1 - y0) / l, L: Math.hypot(c.x - a.x, c.y - a.y) }; });
@@ -69,9 +74,9 @@
           }
         } });
       s.nodes.forEach((n, i) => { const [x, y] = at(n), busy = (dx, dy) => s.bars.some((b, k) => { const e = b.a === i ? 1 : b.b === i ? -1 : 0; return e && e * (geo[k].u * dx + geo[k].v * dy) > 0.95; }), hang = (dx, dy) => (busy(-dx, -dy) && !busy(dx, dy) ? POINT + 12 : 0); // a load that would hide behind a bar pulls from the other side
-        if (n.fx) { const e = Math.sign(n.fx), o2 = e * hang(e, 0); out.push(arrow(x + o2 - e * (POINT + 6), y, x + o2 - e * 6, y, `load strong${faint}`, o.small ? 6 : 10)); if (view === 'load' && !o.small && o.values !== false) say(o2 ? x + o2 : x - e * (POINT + 6), y, `${num(Math.abs(n.fx))} kN`, 'load', 6, o2 ? e : -e, 0); }
-        if (n.fy) { const e = Math.sign(n.fy), o2 = -e * hang(0, -e); out.push(arrow(x, y + o2 + e * (POINT + 6), x, y + o2 + e * 6, `load strong${faint}`, o.small ? 6 : 10)); if (view === 'load' && !o.small && o.values !== false) say(x, o2 ? y + o2 : y + e * (POINT + 6), `${num(Math.abs(n.fy))} kN`, 'load', 6, 0, o2 ? -e : e); }
-        if (n.m) { out.push(turnArrow(x, y, Math.sign(n.m), `load strong${faint}`, o.small ? 9 : 19)); if (view === 'load' && !o.small && o.values !== false) say(x, y - 21, `${num(Math.abs(n.m))} kN·m`, 'load', 6, 0, -1); } });
+        if (n.load[0]) { const e = Math.sign(n.load[0]), o2 = e * hang(e, 0); out.push(arrow(x + o2 - e * (POINT + 6), y, x + o2 - e * 6, y, `load strong${faint}`, o.small ? 6 : 10)); if (view === 'load' && !o.small && o.values !== false) say(o2 ? x + o2 : x - e * (POINT + 6), y, `${num(Math.abs(n.load[0]))} kN`, 'load', 6, o2 ? e : -e, 0); }
+        if (n.load[1]) { const e = Math.sign(n.load[1]), o2 = -e * hang(0, -e); out.push(arrow(x, y + o2 + e * (POINT + 6), x, y + o2 + e * 6, `load strong${faint}`, o.small ? 6 : 10)); if (view === 'load' && !o.small && o.values !== false) say(x, o2 ? y + o2 : y + e * (POINT + 6), `${num(Math.abs(n.load[1]))} kN`, 'load', 6, 0, o2 ? -e : e); }
+        if (n.load[2]) { out.push(turnArrow(x, y, Math.sign(n.load[2]), `load strong${faint}`, o.small ? 9 : 19)); if (view === 'load' && !o.small && o.values !== false) say(x, y - 21, `${num(Math.abs(n.load[2]))} kN·m`, 'load', 6, 0, -1); } });
     }
     // --- envelope of the combinations ---
     if (o.env && /^[NVM]$/.test(view)) {
@@ -103,12 +108,12 @@
       const v = n.give || []; if (o.loads !== false && !o.small && view === 'load') { if (v[1]) { const e = Math.sign(v[1]); out.push(arrow(x + 20, y - (e > 0 ? 0 : 26), x + 20, y - (e > 0 ? 26 : 0), 'give', 7)); say(x + 22, y - 13, `${num(Math.abs(v[1]) * 1000)} mm`, 'give', 8, 1, 0); } if (v[0]) { const e = Math.sign(v[0]); out.push(arrow(x - 13 * e, y - 22, x + 13 * e, y - 22, 'give', 7)); say(x, y - 24, `${num(Math.abs(v[0]) * 1000)} mm`, 'give', 8, 0, -1); } if (v[2]) say(x + 12, y + 14, `${num(v[2] * 1000)} mrad`, 'give', 6, 1, 0.5); } });
     if (o.tags) o.tags.forEach((t, i) => { const g = geo[i]; if (t && g.l > t.length * 7 + 14) say(g.x0 + g.u * g.l * 0.42, g.y0 + g.v * g.l * 0.42, t, 'tag', 0.5, g.v || 0.01, -g.u); });
     // --- supports, hinges, joints ---
-    s.nodes.forEach((n, i) => { const [x, y] = at(n), hold = o.holds ? o.holds[i] : HOLD[n.support]; let turn = -(n.angle || 0);
+    s.nodes.forEach((n, i) => { const [x, y] = at(n), hold = o.holds ? o.holds[i] : n.hold; let turn = -(n.angle || 0);
       if (hold[0] && hold[1] && hold[2]) { let ax = 0, ay = 0; s.bars.forEach((b, k) => { const g = geo[k], e = b.a === i ? 1 : b.b === i ? -1 : 0; ax += e * g.u; ay += e * g.v; }); if (Math.hypot(ax, ay) > 0.01) turn = Math.round((Math.atan2(ay, ax) * 180 / Math.PI + 90) / 90) * 90; } // the wall faces the bar
       const z = o.small ? 0.68 : 1; if (hold.some(Boolean)) out.push(`<g class="sup" transform="translate(${f1(x)} ${f1(y)}) rotate(${turn})">${supportGlyph(hold, z)}</g>`); });
     s.bars.forEach((b, i) => { const g = geo[i], e = o.small ? 6 : 10; for (const [on, x, y, k] of [[b.hingeA || (o.marks && o.marks.includes(`${i}.0`)), g.x0, g.y0, 1], [b.hingeB || (o.marks && o.marks.includes(`${i}.1`)), g.x1, g.y1, -1]]) if (on && !s.nodes[k > 0 ? b.a : b.b].hinge) out.push(`<circle class="hinge" cx="${f1(x + g.u * e * k)}" cy="${f1(y + g.v * e * k)}" r="${o.small ? 2.8 : 4.4}"/>`); });
     s.nodes.forEach((n, i) => { const [x, y] = at(n), on = o.picked && o.picked.nodes.has(i); if (on) out.push(`<circle class="ring" cx="${f1(x)}" cy="${f1(y)}" r="12"/>`); out.push(n.hinge ? `<circle class="hinge" cx="${f1(x)}" cy="${f1(y)}" r="${o.small ? 3.2 : 5}"/>` : `<circle class="joint" cx="${f1(x)}" cy="${f1(y)}" r="${o.small ? 2 : 3.4}"/>`);
-      if (o.names) { let ax = 0, ay = 0; s.bars.forEach((b, k) => { const g = geo[k], e = b.a === i ? 1 : b.b === i ? -1 : 0; ax += e * g.u; ay += e * g.v; }); const l = Math.hypot(ax, ay); if (l < 0.3) { ax = 0.7; ay = -0.7; } else { ax /= -l; ay /= -l; } const t = Math.SQRT1_2, held = (o.holds ? o.holds[i] : HOLD[n.support]).some(Boolean); let qx = ax * t - ay * t, qy = ax * t + ay * t; if (held) { qx = Math.abs(ax) > 0.9 ? Math.sign(ax) : -1; qy = -0.7; } const near = held && r && r.reactions && o.reactions && n.support === 'fixed' ? 20 : 2; say(x + qx * near, y, letter(i), 'name', 9, qx * 1.1, qy * 1.1); } });
+      if (o.names) { let ax = 0, ay = 0; s.bars.forEach((b, k) => { const g = geo[k], e = b.a === i ? 1 : b.b === i ? -1 : 0; ax += e * g.u; ay += e * g.v; }); const l = Math.hypot(ax, ay); if (l < 0.3) { ax = 0.7; ay = -0.7; } else { ax /= -l; ay /= -l; } const t = Math.SQRT1_2, held = (o.holds ? o.holds[i] : n.hold).some(Boolean); let qx = ax * t - ay * t, qy = ax * t + ay * t; if (held) { qx = Math.abs(ax) > 0.9 ? Math.sign(ax) : -1; qy = -0.7; } const near = held && r && r.reactions && o.reactions && n.hold.every(Boolean) ? 20 : 2; say(x + qx * near, y, letter(i), 'name', 9, qx * 1.1, qy * 1.1); } });
     // --- reactions ---
     if (o.reactions && r && r.reactions) { const top = Math.max(1e-9, ...r.reactions.flat().map(Math.abs)), LEN = o.small ? 18 : 40; r.reactions.forEach((q, i) => { const n = r.model.nodes[i], [x, y] = at(s.nodes[i]), below = o.small ? 15 : 27;
       const comps = s.nodes[i].angle ? [[q[0] * n.w[0] + q[1] * n.w[1], n.w], [q[0] * n.t[0] + q[1] * n.t[1], n.t]] : [[q[1], [0, 1]], [q[0], [1, 0]]];
@@ -116,10 +121,10 @@
       if (Math.abs(q[2]) > top * 1e-7) { out.push(turnArrow(x, y, Math.sign(q[2]), 'react', o.small ? 11 : 22, -60)); if (!o.small || o.reactions === 'all') say(x + (o.small ? 12 : 23), y - 6, num(Math.abs(q[2]), o.small ? 3 : 4), 'react', 7, 1, -0.4); } }); }
     if (o.extra) out.push(o.extra({ at, geo, arrow, turnArrow, say, small: o.small, P, reach, f1 }));
     // --- words, the important ones first; one that would fall on another is moved away or left out ---
-    const size = o.small ? 11 : crowd ? 11 : 12, boxes = []; labels.sort((a, b) => b.weight - a.weight);
-    for (const l of labels) { const W = l.text.replace(/<[^>]*>/g, '').length * size * 0.56 + 4, H = size * 1.18; if (boxes.some((q) => q.text === l.text && Math.hypot(q.at[0] - l.x, q.at[1] - l.y) < 4)) continue; for (const d of l.ax || l.ay ? [6, 14, 24, 36] : [0]) { const cx = l.x + l.ax * (d + W / 2 * Math.min(1, Math.abs(l.ax) * 1.2)), cy = l.y + l.ay * (d + H / 2), x = Math.min(w - W / 2 - 2, Math.max(W / 2 + 2, cx)), y = Math.min(h - H / 2, Math.max(H / 2, cy)), box = [x - W / 2, y - H / 2, x + W / 2, y + H / 2]; if (boxes.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue; box.text = l.text; box.at = [l.x, l.y]; boxes.push(box); out.push(`<text class="t-${l.cls}" x="${f1(x)}" y="${f1(y + size * 0.36)}" font-size="${size}">${l.text}</text>`); break; } }
+    out.push(words(labels, { w, h, size: o.small ? 11 : crowd ? 11 : 12 }));
     return { svg: out.join(''), zoom: out.zoom, geo };
   }
-  const svg = (s, o, title = '') => `<svg viewBox="0 0 ${o.w} ${o.h}" width="${o.w}" height="${o.h}" role="img" aria-label="${title}">${draw(s, o).svg}</svg>`;
-  root.Draw = { draw, svg, fit, letter, barName, num, setLocale, supportGlyph, HOLD };
+  const flat = (s) => s.dim !== 3, view = (s, o) => (flat(s) && !o.eye ? draw(s, o) : root.Draw3.draw(s, { eye: root.Draw3.EYES.iso, ...o })), place = (s, w, h, pad, most) => (flat(s) ? fit(s.nodes, w, h, pad, most) : root.Draw3.fit(s.nodes, root.Draw3.EYES.iso, w, h, pad, most));
+  const svg = (s, o, title = '') => `<svg viewBox="0 0 ${o.w} ${o.h}" width="${o.w}" height="${o.h}" role="img" aria-label="${title}">${view(s, o).svg}</svg>`;
+  root.Draw = { view, place, draw, svg, fit, letter, barName, num, setLocale, supportGlyph, arrow, ruled, words, shownLoads };
 })(window);

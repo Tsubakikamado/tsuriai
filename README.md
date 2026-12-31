@@ -1,8 +1,8 @@
 # Tsuriai 釣り合い
 
-**Plane frame analysis in your browser, with the whole solution worked out by hand.**
+**Frame analysis in 2D and 3D in your browser, with the whole solution worked out by hand.**
 
-![Drawing a frame and running it, a train crossing a viaduct while its bending moments change, a building frame with its envelope and stresses, and a solution by virtual work](docs/tsuriai.gif)
+![Drawing a frame, copying it in depth and running it in 3D, a train crossing a viaduct while its bending moments change, a building with solid sections and its buckling shape, and a solution by virtual work](docs/tsuriai.gif)
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
@@ -17,51 +17,60 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 
 | | |
 | --- | --- |
-| **Model** | Start from a blank sheet, a template (continuous beam, building frame, truss) or a **DXF** drawing. Box selection, bulk edits, replicate, undo. |
-| **Supports** | Choose what each one holds: X, Y, turning, or any mix, at any angle. **Springs** and **settlements**. Hinges anywhere. |
+| **Model** | In the plane or in **space**. Start from a blank sheet, a template (continuous beam, frame, truss, 3D building, lattice tower) or a **DXF** drawing. Turn a flat frame into 3D and copy it in depth. |
+| **3D views** | Turn the model freely, or look at it from the front, from above or from the side. Draw on any plane. Show bars as lines or with the real shape of their section. |
+| **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
+| **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
 | **Loads** | Forces, moments, line loads, self-weight and **temperature** (even or from one face to the other). |
-| **Sections** | 56 IPE, HEA and HEB profiles, rectangles, tubes or your own values, in steel, concrete, timber or aluminium. |
+| **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
 | **Load cases** | Combinations with your own factors, and their **envelope**. No code is applied for you. |
 | **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
-| **Results** | Axial force, shear, moment, deflected shape, reactions and **stress**. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
+| **Results** | Axial force, shear and moment both ways, torsion, deflected shape, reactions and **stress**. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Buckling** | Load factor and shape of the first three modes. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
 | **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. White or black drawing background. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
-**The written solution**, ready to print: the released structure, a diagram for each unknown, every δ coefficient bar by bar (with its springs, temperature and settlement), the compatibility equations and the equations of N, V and M. Choose which restraints to release and watch the numbers change while the answer stays the same. It also gives the movement of any joint with a unit load.
+**The written solution**, ready to print: the released structure, a diagram for each unknown, every δ coefficient bar by bar (with its springs, temperature and settlement), the compatibility equations and the equations of the internal forces. Choose which restraints to release and watch the numbers change while the answer stays the same. It also gives the movement of any joint with a unit load.
 
 Save the model to a file, or copy a link that holds all of it and send an exercise to somebody.
 
 ## How exact is it?
 
-There is no mesh. For straight bars of constant section, beam theory has a closed solution, and that is what is used: polynomials, integrated exactly. What is left is the rounding of the computer.
+There is no mesh. For straight bars of constant section, beam theory has a closed solution, with shear deformation or without it, and that is what is used: polynomials, integrated exactly. What is left is the rounding of the computer.
 
 Every structure is solved twice, by methods that share no equations:
 
 1. **Force method with virtual work**, the one you read in the solution.
 2. **Direct stiffness matrix**, the one most programs use.
 
-The screen says how many digits they agree to, and warns you if they do not.
+The screen says how many digits they agree to, and warns you if they do not. Large structures (from about a hundred bars in 3D) are solved with the stiffness matrix only, and the log says so.
 
 Moving trains, buckling and vibration use the stiffness matrix only. Buckling and vibration do not use a mesh of cubic pieces either: each bar has its exact functions, and the Wittrick–Williams count makes sure no mode is missed. Where the axial force changes along a bar, buckling takes it in short stretches.
 
 | Checked against | Result |
 | --- | --- |
 | Known formulas: simple, fixed, propped and continuous beams, portal frames, trusses, a three-hinged frame | the same |
-| [PyNite](https://github.com/JWock82/Pynite) 3.4.0, 120 random frames: reactions, movements, N, V and M | largest difference 1 part in 10¹¹ |
-| Published table of 56 rolled profiles: area and inertia | within 0.2 % |
+| Known formulas with shear: cantilever, simple and propped beams, settlement, buckling load, frequencies | the same |
+| [PyNite](https://github.com/JWock82/Pynite) 3.4.0, 120 random plane frames, without shear: reactions, movements and internal forces | largest difference 1 part in 10¹¹ |
+| The same, 60 random frames in space | largest difference 1 part in 10¹⁰ |
+| Published table of 56 rolled profiles: area and both inertias | within 0.2 % |
+| The same table: torsion constant | within about 4 %; there is no single formula for it |
 | Known formulas: settlement, temperature, beams on springs, influence lines, two axles on a beam | the same |
 | Known formulas: Euler struts and the frequencies of beams | the same to 7 digits |
-| An ordinary finite element mesh (numpy, scipy), 40 random frames: buckling and frequencies | within 3 parts in 100 000 |
+| An ordinary finite element mesh (numpy, scipy), 40 plane and 14 space frames: buckling and frequencies | within 6 parts in 100 000 |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
-Run them with `node --test` and `python compare/compare.py` and `python compare/modes.py`.
+Run them with `node --test` and the scripts in `compare/`.
+
+### Does shear deformation matter?
+
+In a concrete beam 0.6 m deep, simply supported and with a uniform load, counting it raises the deflection at the centre by 1 % with a span of 8 m, 5 % with 4 m, 21 % with 2 m and 83 % with 1 m. It is on by default, and you can switch it off in *Define*. Even so, a beam as deep as it is long is not really a beam: plane sections still stay plane in Timoshenko's theory.
 
 ## What it leaves out
 
-Plane structures only. Straight bars, constant section, elastic material, small movements. Shear deformation and second-order effects are left out, and so are dynamic effects of the train. No slabs or walls.
+Straight bars, constant section, elastic material, small movements. Second-order effects are left out, and so are warping in torsion, lateral-torsional buckling and dynamic effects of the train. Loads and supports act on the axis of the bars. No slabs or walls.
 
 ## Working on it
 
@@ -80,7 +89,7 @@ node --test
 | `src/moving.js` | influence lines and trains |
 | `src/modes.js` | buckling and vibration |
 | `src/dxf.js` | reads DXF drawings |
-| `src/draw.js` | the drawing, as SVG |
+| `src/draw.js`, `src/draw3.js` | the drawing, as SVG, in the plane and in space |
 | `src/solution.js` | the written solution |
 | `src/app.js`, `src/words.js`, `src/icons.js` | the page, its texts and its icons |
 
