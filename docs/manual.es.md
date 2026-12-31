@@ -76,6 +76,7 @@ Empieza con **Nuevo**, en el espacio (3D), o convierte un modelo plano con **Pas
 - **Cubo:** pulsa una cara para ver el modelo de frente, desde arriba o de lado. La casa vuelve a la vista en perspectiva.
 - **Plano de trabajo:** al dibujar, los puntos caen en este plano. Elige XY, XZ o YZ y su posición. Con **−** y **+** saltas de un nivel al siguiente.
 - **Del plano al espacio:** dibuja un pórtico, selecciónalo todo con **Ctrl + A** y pulsa **Replicar**. Con una separación en Z y **Unir cada nudo con su copia** se crean también las vigas transversales.
+- **Forjados rígidos:** en **Forjados** marcas los niveles cuyos nudos se mueven en horizontal como un solo cuerpo. Úsalo cuando haya una losa que ate las vigas. También sirve en 2D.
 - **Giro de la sección:** en Propiedades de la barra, para tumbar un perfil.
 - **Barras o líneas:** el último botón junto al cubo cambia entre perfiles en volumen y líneas.
 
@@ -102,11 +103,27 @@ Las defines tú, en el paso **Combinaciones**. Un modelo nuevo no trae ninguna, 
 - Con **Intro** bajas de fila. También puedes pegar un bloque de una hoja de cálculo.
 - **En la envolvente** decide si esa combinación cuenta en el máximo y el mínimo. La **Envolvente** aparece cuando hay dos o más marcadas.
 
-**Generar con mis coeficientes** monta muchas de una vez. Di si cada hipótesis es permanente o variable, escribe tus γ y ψ, y elige ELU, ELS característica, frecuente o cuasipermanente. Las casillas vienen vacías y el programa recuerda las tuyas para la próxima. Si pides ELU y ELS a la vez, las de ELS quedan fuera de la envolvente.
+**Generar con mis coeficientes** monta muchas de una vez. Di si cada hipótesis es permanente o variable, escribe tus γ y ψ, y elige ELU, ELS característica, frecuente o cuasipermanente. Las casillas vienen vacías y el programa recuerda las tuyas para la próxima. Si pides ELU y ELS a la vez, las de ELS quedan fuera de la envolvente. Si dos cargas no pueden actuar juntas, como el viento de un lado y del otro, dales la misma letra en **Grupo**.
 
-El programa no aplica ninguna norma ni sabe si dos cargas son incompatibles, como el viento de un lado y del otro. Repasa la lista y borra las que no tengan sentido.
+El programa no aplica ninguna norma. Repasa la lista y borra las combinaciones que no tengan sentido.
 
 Arriba, en **Resultados de**, eliges qué hipótesis o combinación estás viendo.
+
+### Sismo
+
+![La ventana del sismo, con el espectro y los modos de la estructura](img/es-sismo.webp)
+
+En **Sismo** añades un terremoto en X o en Z. Cada uno es una hipótesis más.
+
+- **Espectro.** Elige la forma de la EN 1998-1, de cálculo o elástica, y escribe sus números, o pega tu propia tabla de periodos y aceleraciones. **Rellenar el terreno con** pone S y los periodos recomendados de esa norma; tu anejo nacional puede dar otros.
+- **Masa.** Di qué parte de cada hipótesis tiene masa, por ejemplo 1 de la permanente y 0,3 del uso. Cuenta lo que empuja hacia abajo. Se concentra en los nudos y solo se mueve en horizontal.
+- **Suma de modos.** CQC tiene en cuenta que dos modos parecidos van a la vez. SRSS los toma por separado.
+
+Tras ejecutar, el registro da la masa, el periodo principal y el cortante basal. La tabla **Modos del sismo** dice cuánta masa mueve cada modo, y en **Vibración** puedes verlos moverse.
+
+Un sismo da valores máximos sin signo. Por eso cada resultado sale con dos curvas, una sumando el sismo y otra restándolo, y las comprobaciones prueban los signos. En las combinaciones, dale 1 al sismo de una dirección y el coeficiente que quieras al de la otra, por ejemplo 0,3.
+
+Con el espectro de cálculo, los movimientos salen divididos por q. En segundo orden, el sismo se suma calculado en primer orden.
 
 ## Análisis
 
@@ -229,7 +246,8 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 
 ## Lo que no hace
 
-- No hay losas, muros, cables ni barras curvas o de sección variable.
+- No hay losas, muros, cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
+- En sismo no hay componente vertical, excentricidad accidental ni comprobación de la deriva entre plantas.
 - El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Solo comprueba el hormigón, con las leyes de EN 1992-1-1:2004 y tus coeficientes.
 - En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.

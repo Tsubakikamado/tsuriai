@@ -1,0 +1,37 @@
+const test = require('node:test'), assert = require('node:assert'), { Core } = require('../src/core.js'), { Modes } = require('../src/modes.js'), { Quake } = require('../src/quake.js'), { Edit } = require('../src/edit.js');
+const near = (a, b, e = 1e-9, t) => assert.ok(Math.abs(a - b) <= e * Math.max(1e-6, Math.abs(b)), `${t || ''} ${a} ≠ ${b}`), bar = { E: 210, G: 81, A: 53.8, I: 8360, I2: 604, J: 20, As: 0, As2: 0, h: 0.3, wide: 0.15, loads: [] };
+const flat = (v) => ({ kind: 'table', table: [[0, v]], damp: 5, sum: 'cqc' });
+
+test('the curves of EN 1998-1 go through their points', () => {
+  const s = { kind: 'design', a: 0.2, S: 1.15, TB: 0.2, TC: 0.6, TD: 2, q: 3, beta: 0.2, damp: 5 }, top = 0.2 * 1.15 * 2.5 / 3; near(Quake.curve(s, 0), 0.2 * 1.15 * 2 / 3); near(Quake.curve(s, 0.2), top); near(Quake.curve(s, 0.6), top); near(Quake.curve(s, 1.2), top / 2); near(Quake.curve(s, 2.5), Math.max(top * 1.2 / 6.25, 0.04)); near(Quake.curve(s, 50), 0.04);
+  const e = { ...s, kind: 'elastic', damp: 5 }; near(Quake.curve(e, 0), 0.23); near(Quake.curve(e, 0.4), 0.575); near(Quake.curve({ ...e, damp: 20 }, 0.4), 0.575 * Math.sqrt(0.4)); near(Quake.curve({ ...e, damp: 80 }, 0.4), 0.575 * 0.55); near(Quake.curve(e, 4), 0.575 * 1.2 / 16);
+  const l = { kind: 'table', table: [[0, 0.1], [1, 0.5], [2, 0.1]] }; near(Quake.curve(l, 0.5), 0.3); near(Quake.curve(l, 9), 0.1); assert.equal(Quake.ready({ kind: 'design', a: 0 }), false); assert.equal(Quake.ready(s), true);
+});
+test('a mass on a cantilever: period, base shear and moment by hand', () => {
+  const r = Core.analyse({ nodes: [{ x: 0, y: 0, support: 'fixed' }, { x: 0, y: 5 }], bars: [{ a: 0, b: 1, ...bar }] }), f = Quake.modes(r.model, [0, 200]), k = 3 * 210e3 * 8360e-5 / 125, e = Quake.respond(r.model, f, flat(0.3), 0); near(f.list[0].T, 2 * Math.PI * Math.sqrt(200 / 9.81 / k)); near(f.list[0].part[0], 1); near(e.base, 60); near(e.d[1][0], 60 / k); near(e.reactions[0][2], 300); near(Core.pval(e.bars[0][0].M, 0), 300);
+});
+test('two equal storeys: the classic periods and shares of mass', () => {
+  const big = { ...bar, I: 8360e4, A: 53.8e6 }, col = { ...bar, A: 53.8e6 }, H = 3, s = { nodes: [0, 5].flatMap((x) => [{ x, y: 0, support: 'fixed' }, { x, y: H }, { x, y: 2 * H }]), bars: [[0, 1, col], [1, 2, col], [3, 4, col], [4, 5, col], [1, 4, big], [2, 5, big]].map(([a, b, c]) => ({ a, b, ...c })), floors: [H, 2 * H] }, r = Core.analyse(s), f = Quake.modes(r.model, [0, 100, 100, 0, 100, 100]), k = 24 * 210e3 * 8360e-5 / H ** 3, m = 200 / 9.81, w = [0.6180339887, 1.6180339887].map((x) => x * Math.sqrt(k / m));
+  assert.equal(f.list.length, 2); f.list.forEach((o, i) => near(o.T, 2 * Math.PI / w[i], 1e-4)); near(f.list[0].part[0], 0.9472136, 1e-4); near(f.list[0].part[0] + f.list[1].part[0], 1); near(f.total[0], 2 * m);
+  const e = Quake.respond(r.model, f, { ...flat(0.1), sum: 'srss' }, 0), V = f.list.map((o) => o.part[0] * 0.1 * 400); near(e.base, Math.hypot(...V)); near(e.reactions[0][0] + e.reactions[3][0], e.base, 1e-9);
+});
+test('the modes are those of the exact dynamic stiffness when the mass is at the joints', () => {
+  const s = Edit.TEMPLATES.building.make(Edit.TEMPLATES.building.ask); s.floors = [3, 6]; const m = Core.prepare(Edit.loaded(s, 'c0'), { shear: true }), w = m.nodes.map((n) => (n.y ? 150 + 10 * n.i : 0)), f = Quake.modes(m, w), none = m.bars.map(() => 0); assert.equal(f.list.length, 6);
+  const v = Modes.vibration(m, none, none, w, m.bars.map(() => []), 3, []).values; v.forEach((x, i) => near(1 / f.list[i].T, x, 2e-3)); for (const c of [0, 2]) near(f.list.reduce((t, o) => t + o.part[c], 0), 1);
+});
+test('close modes add up with CQC and not with SRSS; the forces keep their equilibrium', () => {
+  near(Quake.pair(1, 1, 0.05), 1); assert.ok(Quake.pair(1, 0.5, 0.05) < 0.02); near(Quake.pair(1, 0.9, 0.05), Quake.pair(0.9, 1, 0.05));
+  const s = Edit.TEMPLATES.building.make({ n: 1, k: 1, f: 1, l: 5, w: 5, h: 3 }); s.floors = [3]; const m = Core.prepare(Edit.loaded(s, 'c0')), w = [0, 0, 0, 0, 100, 160, 100, 160], f = Quake.modes(m, w), cqc = Quake.respond(m, f, flat(0.2), 0), srss = Quake.respond(m, f, { ...flat(0.2), sum: 'srss' }, 0); assert.ok(cqc.base >= srss.base); near(f.total[0] * 9.81, 520);
+});
+test('the drawn curve is never below the true one, and signs double the answers', () => {
+  const s = { nodes: [0, 6].flatMap((x) => [{ x, y: 0, support: 'fixed' }, { x, y: 3 }, { x, y: 6 }]), bars: [[0, 1], [1, 2], [3, 4], [4, 5], [1, 4], [2, 5]].map(([a, b]) => ({ a, b, ...bar })) }, r = Core.analyse(s), f = Quake.modes(r.model, [0, 200, 100, 0, 200, 100]), e = Quake.respond(r.model, f, flat(0.2), 0), n = f.list.filter((o) => o.part[0] > 1e-12).map((o) => ({ o, k: o.G[0] * 0.2 * 9.81 }));
+  const one = n.map(({ o, k }) => f.run({ ...r.model, nodes: r.model.nodes.map((q, i) => ({ ...q, load: [0, 1, 2].map((c) => (f.mass.get(i * 3 + c) || 0) * o.d[i][c] * k) })) }).bars()); for (let i = 0; i < 6; i++) for (let j = 0; j <= 40; j++) { const x = r.model.bars[i].L * j / 40; let t = 0; for (let p = 0; p < n.length; p++) for (let q = 0; q < n.length; q++) t += Quake.pair(n[p].o.T, n[q].o.T, 0.05) * Core.pval(one[p][i][0].M, x) * Core.pval(one[q][i][0].M, x); const v = Core.pval(e.bars[i].find((p) => x <= p.to + 1e-12).M, x); assert.ok(v >= Math.sqrt(Math.max(0, t)) - 1e-9 && v < Math.sqrt(Math.max(0, t)) + 0.06 * Core.pval(e.bars[i][0].M, 0) + 1e-6); }
+  const both = Quake.together([[1, e], [-0.3, e]]); near(both.d[2][0], 1.3 * e.d[2][0]); const load = Core.analyse({ ...s, nodes: s.nodes.map((q) => ({ ...q, fy: -10 })) }), p = Quake.side(load, both, [1, -1]), at = (q, k) => Core.pval(q.bars[0][0][k], 0); near(at(p, 'N'), at(load, 'N') + at(both, 'N')); near(at(p, 'M'), at(load, 'M') - at(both, 'M'), 1e-6);
+});
+test('earthquakes, floors and loads that exclude each other in the model and its file', () => {
+  const s = Edit.TEMPLATES.building.make(Edit.TEMPLATES.building.ask); s.floors = [3, 6]; s.cases.push({ name: 'Ex', self: 0, quake: { ...Edit.newQuake(s, 'z'), a: 0.1, S: 1.2, TB: 0.15, TC: 0.5, TD: 2, q: 2, beta: 0.2, table: [[0, 0.1], [1, 0.2]], mass: [1, 0.3, 0, 0] } }); s.combos.forEach((k) => k.f.push(0)); s.combos.push({ name: '', f: [1, 0.3, 0, 1] });
+  const o = Edit.fromText(Edit.toText(s)); assert.deepEqual(o.floors, [3, 6]); assert.deepEqual(o.cases[3].quake, s.cases[3].quake); assert.equal(Edit.toText(o), Edit.toText(s)); assert.deepEqual(Edit.quakes(o, o.combos[o.combos.length - 1].f), [[1, 3]]); Edit.removeCase(o, 1); assert.deepEqual(o.cases[2].quake.mass, [1, 0, 0]);
+  const old = Edit.TEMPLATES.frame.make(Edit.TEMPLATES.frame.ask); assert.ok(!Edit.fromText(Edit.toText(old)).floors); old.floors = [3]; assert.ok(!Edit.fromText(Edit.toText(old)).second); assert.deepEqual(Edit.fromText(Edit.toText(old)).floors, [3]);
+  const acts = [{ kind: 'G', up: 1.35 }, { kind: 'Q', up: 1.5, p0: 0.7, p1: 0.5, p2: 0.3 }, { kind: 'Q', up: 1.5, p0: 0.6, p1: 0.2, p2: 0, not: 'A' }, { kind: 'Q', up: 1.5, p0: 0.6, p1: 0.2, p2: 0, not: 'A' }]; const l = Edit.mixtures(acts, ['u', 'c', 'f', 'q']); assert.ok(l.length && l.every(({ f }) => !(f[2] && f[3]))); assert.ok(l.length < Edit.mixtures(acts.map((a) => ({ ...a, not: '' })), ['u', 'c', 'f', 'q']).length);
+  const e = Edit.mixtures([...acts, { kind: 'E', up: 1, p0: 0.3 }, { kind: 'E', up: 1, p0: 0.3 }], ['e']).map((q) => q.f.join()); assert.deepEqual(e, ['1,0,0,0,1,0.3', '1,0,0,0,0.3,1', '1,0.3,0,0,1,0.3', '1,0.3,0,0,0.3,1']); assert.equal(Edit.mixtures(acts, ['e']).length, 0);
+});

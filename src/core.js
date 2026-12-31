@@ -64,8 +64,23 @@
       return { i, a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
     });
     for (const n of nodes) n.turns = n.rigid || comps.some((c, k) => c > 2 && (n.hold[k] || n.spring[k] > 0 || n.load[k])); // a joint where every bar is hinged has no rotation of its own
-    return { nodes, bars, three, comps, nc, keys: three ? KEYS3 : KEYS2 };
+    return { nodes, bars, three, comps, nc, keys: three ? KEYS3 : KEYS2, floors: (s.floors || []).map((y) => floor(nodes, y, three)).filter(Boolean) };
   }
+
+  // A rigid floor: all the joints at one level move across like a single body (two shifts and a turn about the vertical; in the plane, one shift).
+  // Its movement is q = [x, z, turn · reach]; a joint of it moves row·q in each of its tied directions `ties`. Joints on sloping supports stay out.
+  function floor(nodes, y, three) {
+    const on = nodes.filter((n) => Math.abs(n.y - y) < 1e-6 && !(Math.abs(n.e[0][1]) > 1e-12 && (n.hold.some(Boolean) || n.spring.some(Boolean)))); if (on.length < 2) return null;
+    const mean = (k) => on.reduce((t, n) => t + n[k], 0) / on.length, cx = mean('x'), cz = mean('z'), reach = three ? Math.max(1e-6, ...on.map((n) => Math.hypot(n.x - cx, n.z - cz))) : 1, size = three ? 3 : 1, dot3 = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0);
+    const ties = on.flatMap((n) => (three ? [{ i: n.i, k: 0, row: [1, 0, (n.z - cz) / reach] }, { i: n.i, k: 2, row: [0, 1, -(n.x - cx) / reach] }, { i: n.i, k: 4, row: [0, 0, 1 / reach] }] : [{ i: n.i, k: 0, row: [1] }]));
+    const basis = []; for (const t of ties) if (nodes[t.i].hold[t.k]) { const l0 = Math.hypot(...t.row), v = t.row.slice(); for (let r = 0; r < 2; r++) for (const e of basis) { const d = dot3(v, e); v.forEach((_, i) => { v[i] -= d * e[i]; }); } const l = Math.hypot(...v); if (l > 1e-9 * l0) { t.grip = basis.length; basis.push(v.map((x) => x / l)); } else t.own = true; } // own: a support the floor no longer needs; it only takes what its joint brings
+    const grips = ties.filter((t) => t.grip !== undefined), free = []; for (let j = 0; j < size && basis.length + free.length < size; j++) { const v = Array.from({ length: size }, (_, i) => (i === j ? 1 : 0)); for (let r = 0; r < 2; r++) for (const e of [...basis, ...free]) { const d = dot3(v, e); v.forEach((_, i) => { v[i] -= d * e[i]; }); } const l = Math.hypot(...v); if (l > 1e-6) free.push(v.map((x) => x / l)); }
+    // where the supports leave the floor when they are moved, and what they take of a push on it
+    const settled = (nodes) => { const q = new Array(size).fill(0); grips.forEach((t, j) => { const c = (nodes[t.i].give[t.k] - dot3(t.row, q)) / dot3(t.row, basis[j]); basis[j].forEach((v, i) => { q[i] += c * v; }); }); return q; };
+    const taken = (push) => { const out = [], left = push.slice(); for (let j = grips.length - 1; j >= 0; j--) { const v = dot3(left, basis[j]) / dot3(grips[j].row, basis[j]); out[j] = v; grips[j].row.forEach((x, i) => { left[i] -= v * x; }); } return out; };
+    return { y, nodes: on.map((n) => n.i), ties, grips, free, size, reach, settled, taken, x: cx, z: cz, move: (t, q) => dot3(t.row, q) };
+  }
+  const tiedIn = (m) => { const o = new Set(); (m.floors || []).forEach((f) => f.ties.forEach((t) => o.add(t.i * 6 + t.k))); return o; };
 
   // The forces along a bar resting on two simple supports with its loads, piece by piece.
   function resting(bar, three = false) {
@@ -82,7 +97,7 @@
   // ---- equilibrium: one row per force balance, one column per unknown ----
   function balance(m) {
     const row = [], { comps, three } = m; let rows = 0; for (const n of m.nodes) row.push(comps.map((c) => (c < 3 || n.turns ? rows++ : -1)));
-    const span = Math.max(1e-9, ...m.bars.map((b) => b.L)), unknowns = [], size = []; m.nodes.forEach((n, i) => comps.forEach((c, k) => { if (row[i][k] >= 0) size[row[i][k]] = c < 3 ? 1 : 1 / span; }));
+    const span = Math.max(1e-9, ...m.bars.map((b) => b.L)), unknowns = [], size = [], decks = (m.floors || []).map((f) => { const at = rows; rows += f.size; return at; }); (m.floors || []).forEach((f, j) => { for (let i = 0; i < f.size; i++) size[decks[j] + i] = 1; }); m.nodes.forEach((n, i) => comps.forEach((c, k) => { if (row[i][k] >= 0) size[row[i][k]] = c < 3 ? 1 : 1 / span; }));
     const column = (what) => { const v = new Float64Array(rows); unknowns.push({ ...what, v }); return v; }, put = (v, n, F, f, Q, q) => comps.forEach((c, k) => { const x = c < 3 ? (F ? F[c] * f : 0) : Q ? Q[c - 3] * q : 0; if (x) v[row[n][k]] += x; });
     for (const b of m.bars) {
       let v = column({ kind: 'N', bar: b.i }); put(v, b.a, b.ex, 1); put(v, b.b, b.ex, -1); const y = 1 / b.L;
@@ -90,6 +105,8 @@
       ends('M', b.ey, b.ez); if (three) { ends('P', b.ez, b.ey.map((q) => -q)); if (!b.hinge[0] && !b.hinge[1]) { v = column({ kind: 'T', bar: b.i }); put(v, b.a, null, 0, b.ex, 1); put(v, b.b, null, 0, b.ex, -1); } }
     }
     for (const kind of ['R', 'S']) for (const n of m.nodes) comps.forEach((c, k) => { if (kind === 'R' ? n.hold[k] : n.spring[k]) put(column({ kind, node: n.i, dir: k }), n.i, c < 3 ? n.e[c] : null, 1, c > 2 ? n.e[c - 3] : null, 1); });
+    // what a rigid floor and each of its joints do to one another: forces inside the floor, which does not deform and so takes no work
+    (m.floors || []).forEach((f, j) => { for (const t of f.ties) { if (t.own || row[t.i][t.k] < 0) continue; const v = column({ kind: 'D', node: t.i, dir: t.k, floor: j }); v[row[t.i][t.k]] = 1; t.row.forEach((x, i) => { v[decks[j] + i] = -x; }); } });
     // what the loads put on the joints
     const load = new Float64Array(rows), rest = m.bars.map((b) => resting(b, three)); let spun = false; m.nodes.forEach((n, i) => comps.forEach((c, k) => { if (n.load[k]) load[row[i][k]] += n.load[k]; }));
     m.bars.forEach((b, i) => { const p = rest[i], z = p[p.length - 1], at = (q, k, x) => pval(q[k], x); put(load, b.a, b.ex, at(p[0], 'N', 0)); put(load, b.a, b.ey, -at(p[0], 'V', 0)); put(load, b.b, b.ex, -at(z, 'N', b.L)); put(load, b.b, b.ey, at(z, 'V', b.L)); if (three) { put(load, b.a, b.ez, -at(p[0], 'V2', 0)); put(load, b.b, b.ez, at(z, 'V2', b.L)); const t = at(p[0], 'T', 0), e = at(z, 'T', b.L); if (b.hinge[0] && b.hinge[1]) { if (Math.abs(e) > 1e-12) spun = true; } else { if (t) put(load, b.a, null, 0, b.ex, t); if (e) put(load, b.b, null, 0, b.ex, -e); } } }); // a bar hinged at both ends cannot take a twist
@@ -97,10 +114,10 @@
   }
 
   // Which unknowns are enough to hold the structure, and which are too many. `extra`: names the user would rather remove.
-  const nameOf = (u) => (u.kind === 'R' || u.kind === 'S' ? `${u.kind}${u.node}.${u.dir}` : u.kind === 'N' || u.kind === 'T' ? `${u.kind}${u.bar}` : `${u.kind}${u.bar}.${u.end}`);
+  const nameOf = (u) => (u.kind === 'R' || u.kind === 'S' || u.kind === 'D' ? `${u.kind}${u.node}.${u.dir}` : u.kind === 'N' || u.kind === 'T' ? `${u.kind}${u.bar}` : `${u.kind}${u.bar}.${u.end}`);
   function choose(m, eq, extra = []) {
     const { nodes, comps } = m, cx = (Math.min(...nodes.map((n) => n.x)) + Math.max(...nodes.map((n) => n.x))) / 2, n = eq.rows, order2 = { N: 0, M: 1, P: 2, T: 3 };
-    const rank = (u) => { const k = extra.indexOf(nameOf(u)); if (k >= 0) return 1e6 + k; if (u.bar !== undefined) return order2[u.kind] + u.bar * 1e-4 + (u.end || 0) * 1e-5; if (u.kind === 'S') return 200 + u.node * 1e-3 + u.dir * 1e-4; const q = nodes[u.node]; return 100 - 10 * q.hold.reduce((a, b) => a + b, 0) - Math.abs(q.x - cx) * 1e-3 + (q.x > cx + 1e-9 ? 1e-4 : 0) + q.z * 1e-7 + u.dir * 1e-6 + 1; };
+    const rank = (u) => { const k = extra.indexOf(nameOf(u)); if (k >= 0) return 1e6 + k; if (u.bar !== undefined) return order2[u.kind] + u.bar * 1e-4 + (u.end || 0) * 1e-5; if (u.kind === 'D') return 300 + u.node * 1e-3 + u.dir * 1e-4; if (u.kind === 'S') return 200 + u.node * 1e-3 + u.dir * 1e-4; const q = nodes[u.node]; return 100 - 10 * q.hold.reduce((a, b) => a + b, 0) - Math.abs(q.x - cx) * 1e-3 + (q.x > cx + 1e-9 ? 1e-4 : 0) + q.z * 1e-7 + u.dir * 1e-6 + 1; };
     const order = eq.unknowns.map((u, i) => [rank(u), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[1]), basis = [], keep = [], spare = [];
     const clean = (v) => { for (let k = 0; k < 2; k++) for (const q of basis) { let d = 0; for (let i = 0; i < n; i++) d += q[i] * v[i]; if (d) for (let i = 0; i < n; i++) v[i] -= d * q[i]; } }, size = (v) => { let s = 0; for (let i = 0; i < n; i++) s += v[i] * v[i]; return Math.sqrt(s); };
     let left = order; // several rounds: first only the unknowns that are clearly independent of the ones already in, so that the chosen structure stands firmly
@@ -182,17 +199,22 @@
     });
     const dirs = m.nodes.map((p, i) => comps.map((c, k) => { const e = p.e[c % 3], l = []; comps.forEach((c2, q) => { if (c2 < 3 === c < 3 && e[c2 % 3]) l.push([i * nc + q, e[c2 % 3]]); }); return l; })); // each movement of a joint, along its own support
     let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, K[i][i]); m.nodes.forEach((p, i) => comps.forEach((_, k) => { if (p.spring[k]) for (const [a, x] of dirs[i][k]) for (const [b, y] of dirs[i][k]) K[a][b] += p.spring[k] * x * y; })); for (const g of ghosts) { const v = g.move.flat(), l = Math.hypot(...v); for (let i = 0; i < n; i++) if (v[i]) for (let j = 0; j < n; j++) if (v[j]) K[i][j] += top * 1e-3 * v[i] * v[j] / l / l; }
-    const free = []; m.nodes.forEach((p, i) => comps.forEach((c, k) => { if (!p.hold[k] && (c < 3 || p.rigid || p.spring[k])) free.push(dirs[i][k]); }));
+    const floors = m.floors || [], tied = tiedIn(m), free = []; for (const f of floors) for (const q of f.free) free.push(f.ties.flatMap((t) => { const v = f.move(t, q); return v ? [[t.i * nc + t.k, v]] : []; })); m.nodes.forEach((p, i) => comps.forEach((c, k) => { if (!p.hold[k] && !tied.has(i * 6 + k) && (c < 3 || p.rigid || p.spring[k])) free.push(dirs[i][k]); }));
     const A = free.map((u) => { const r = new Float64Array(free.length); free.forEach((v, q) => { let s = 0; for (const [i, x] of u) for (const [j, y] of v) s += x * K[i][j] * y; r[q] = s; }); return r; }), g = A.map((r, i) => 1 / Math.sqrt(Math.abs(r[i]) || 1)), lu = free.length ? factor(A.map((r, i) => r.map((v, j) => v * g[i] * g[j])), 1e-13) : () => []; if (!lu) return null; if (how.watch) how.watch(A);
     // m2: the same structure, maybe with other loads
-    return (m2) => {
+    const go = (m2) => {
       const F = new Float64Array(n), own = parts.map((e, i) => { const f = e.release(how.fixed(m2.bars[i])); for (let p = 0; p < 2; p++) for (let r = 0; r < 6; r++) { const v = f[p * 6 + r]; if (v) for (let q = 0; q < nc; q++) F[e.at[p] + q] -= e.T[r][q] * v; } return f; }), d = new Float64Array(n);
-      m2.nodes.forEach((p, i) => comps.forEach((_, k) => { F[i * nc + k] += p.load[k]; if (p.give[k]) for (const [j, x] of dirs[i][k]) d[j] += p.give[k] * x; }));
+      m2.nodes.forEach((p, i) => comps.forEach((_, k) => { F[i * nc + k] += p.load[k]; if (p.give[k] && !tied.has(i * 6 + k)) for (const [j, x] of dirs[i][k]) d[j] += p.give[k] * x; })); (m2.floors || []).forEach((f) => { if (!f.grips.some((t) => m2.nodes[t.i].give[t.k])) return; const q = f.settled(m2.nodes); f.ties.forEach((t) => { d[t.i * nc + t.k] += f.move(t, q); }); });
       const known = d.some(Boolean), B = Float64Array.from(free, (u, r) => g[r] * u.reduce((s, [i, x]) => { let v = F[i]; if (known) for (let j = 0; j < n; j++) if (d[j]) v -= K[i][j] * d[j]; return s + x * v; }, 0)), x = lu(B); free.forEach((u, i) => u.forEach(([j, y]) => { d[j] += y * x[i] * g[i]; }));
       const ends = parts.map(({ k, T, at }, i) => { const v = new Float64Array(12); for (let p = 0; p < 2; p++) for (let r = 0; r < 6; r++) for (let q = 0; q < nc; q++) v[p * 6 + r] += T[r][q] * d[at[p] + q]; return own[i].map((f, q) => { let s = f; const r = k[q]; for (let j = 0; j < 12; j++) s += r[j] * v[j]; return s; }); }); // joints on the bar, its own axes
       return { d: m2.nodes.map((_, i) => Array.from(d.subarray(i * nc, i * nc + nc))), ends, bars: () => m2.bars.map((b, i) => { const e = ends[i]; return withEnds(resting(b, three), b.L, e[6], -e[5], e[11], e[9], e[4], -e[10]); }),
-        reactions: () => { const r = m2.nodes.map((p) => (p.hold.some(Boolean) || p.spring.some(Boolean) ? p.load.map((v) => -v) : null)); m2.bars.forEach((b, i) => { [b.a, b.b].forEach((j, p) => { if (r[j]) for (let q = 0; q < nc; q++) for (let c = 0; c < 6; c++) r[j][q] += parts[i].T[c][q] * ends[i][p * 6 + c]; }); }); return r.map((v) => v || comps.map(() => 0)); } };
+        reactions: () => {
+          const held = m2.nodes.map((p) => p.hold.some(Boolean) || p.spring.some(Boolean)), r = m2.nodes.map((p) => p.load.map((v) => -v)); m2.bars.forEach((b, i) => { [b.a, b.b].forEach((j, p) => { for (let q = 0; q < nc; q++) for (let c = 0; c < 6; c++) r[j][q] += parts[i].T[c][q] * ends[i][p * 6 + c]; }); });
+          for (const f of m2.floors || []) { // the floor passes forces from joint to joint: what is left over is what its supports take
+            const push = new Array(f.size).fill(0); for (const t of f.ties) { if (t.own) continue; const s = m2.nodes[t.i].spring[t.k], v = s ? -s * d[t.i * nc + t.k] : 0; t.row.forEach((x, i) => { push[i] += x * (r[t.i][t.k] - v); }); r[t.i][t.k] = v; } f.taken(push).forEach((v, j) => { r[f.grips[j].i][f.grips[j].k] = v; });
+          } return r.map((v, i) => (held[i] ? v : comps.map(() => 0))); } };
     };
+    go.free = free; go.solve = (B) => { const x = lu(Float64Array.from(B, (v, i) => v * g[i])); return Float64Array.from(x, (v, i) => v * g[i]); }; return go;
   }
   const stiffness = (m, ghosts) => { const f = frame(m, ghosts); return f && f(m); };
 
@@ -234,5 +256,5 @@
       const out = []; for (const x of [...xs].sort((a, b) => a - b)) { let hi = -Infinity, lo = Infinity; for (const r of list) for (const p of r.bars[i]) if (x >= p.from - 1e-12 && x <= p.to + 1e-12) { const v = pval(p[key], x); hi = Math.max(hi, v); lo = Math.min(lo, v); } out.push({ x, hi, lo }); } return out; });
   }
 
-  root.Core = { element, fixedEnds, padd, pint, shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
+  root.Core = { tiedIn, element, fixedEnds, padd, pint, shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
 })(typeof module === 'object' && module.exports ? module.exports : window);

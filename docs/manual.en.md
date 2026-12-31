@@ -76,6 +76,7 @@ Start with **New**, in space (3D), or turn a flat model with **Change to 3D**.
 - **Cube:** press a face to see the model from the front, from above or from the side. The house goes back to the 3D view.
 - **Work plane:** when you draw, points fall on this plane. Choose XY, XZ or YZ and its position. **−** and **+** jump from one level to the next.
 - **From the plane into space:** draw a frame, select it all with **Ctrl + A** and press **Replicate**. With a spacing in Z and **Join each joint to its copy**, the cross beams are made too.
+- **Rigid floors:** in **Floors** you tick the levels whose joints move across as a single body. Use it when a slab ties the beams together. It works in 2D too.
 - **Section angle:** in the properties of the bar, to lay a profile on its side.
 - **Solids or lines:** the last button next to the cube changes between solid sections and lines.
 
@@ -102,11 +103,27 @@ You define them, in the **Combinations** step. A new model brings none, and unti
 - **Enter** goes down a row. You can also paste a block from a spreadsheet.
 - **In the envelope** decides whether that combination counts in the largest and smallest values. The **Envelope** appears when two or more are ticked.
 
-**Make them with my factors** puts many together at once. Say whether each load case is permanent or variable, write your γ and ψ, and choose ULS, SLS characteristic, frequent or quasi-permanent. The boxes come empty and the program remembers yours for next time. If you ask for ULS and SLS together, the SLS ones stay out of the envelope.
+**Make them with my factors** puts many together at once. Say whether each load case is permanent or variable, write your γ and ψ, and choose ULS, SLS characteristic, frequent or quasi-permanent. The boxes come empty and the program remembers yours for next time. If you ask for ULS and SLS together, the SLS ones stay out of the envelope. If two loads cannot act together, such as wind from one side and from the other, give them the same letter in **Group**.
 
-The program applies no code, and it does not know when two loads cannot act together, such as wind from one side and from the other. Look through the list and delete the ones that make no sense.
+The program applies no code. Look through the list and delete the combinations that make no sense.
 
 At the top, **Results for** chooses the load case or combination you are looking at.
+
+### Earthquake
+
+![The earthquake window, with the spectrum and the modes of the structure](img/en-sismo.webp)
+
+In **Earthquake** you add one in X or in Z. Each one is another load case.
+
+- **Spectrum.** Choose the shape of EN 1998-1, design or elastic, and write its numbers, or paste your own table of periods and accelerations. **Fill in the ground with** sets S and the periods that code recommends; your national annex may give others.
+- **Mass.** Say how much of each load case has mass, for example 1 of the dead load and 0.3 of the live load. What pushes down counts. It is gathered at the joints and only moves across.
+- **Sum of modes.** CQC allows for two similar modes going together. SRSS takes them apart.
+
+After running, the log gives the mass, the main period and the base shear. The table **Earthquake modes** says how much mass each mode moves, and in **Vibration** you can watch them.
+
+An earthquake gives largest values without a sign. That is why each result has two curves, one adding the earthquake and one taking it away, and the checks try the signs. In the combinations, give 1 to the earthquake in one direction and the factor you want to the other, for example 0.3.
+
+With the design spectrum, the movements come out divided by q. In second order, the earthquake is added as worked out in first order.
 
 ## Analysis
 
@@ -229,7 +246,8 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 
 ## What it does not do
 
-- There are no slabs, walls, cables, curved bars or bars of varying section.
+- There are no slabs, walls, cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
+- For earthquakes there is no vertical part, no accidental eccentricity and no check of the drift between storeys.
 - The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Only concrete is checked, with the laws of EN 1992-1-1:2004 and your factors.
 - In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.
