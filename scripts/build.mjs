@@ -8,3 +8,4 @@ for (const [mark, text] of Object.entries(parts)) { if (/<\/(script|style)/i.tes
 html = html.replace('<head>', '<head>\n<!-- Tsuriai, MIT licence. This file is built from src/. -->');
 writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html, ${Math.round(html.length / 1024)} KB`);
+const { write } = await import('./exercises.mjs'); console.log(`${write()} addresses in the site`);
