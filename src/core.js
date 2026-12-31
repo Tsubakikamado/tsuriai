@@ -42,22 +42,23 @@
 
   // Puts the drawing into numbers. s: { dim, nodes: [{ x, y, z, hold, angle, hinge, load, spring, give }], bars: [{ a, b, hingeA, hingeB, beta, E, A, I, …, loads }] }
   // hold, load, spring and give have one number for each movement: 3 in the plane, 6 in space. In the plane `support` may give the name instead of `hold`, and fx, fy, m the load.
-  // loads of a bar: { kind: 'line', dir, q1, q2 } | { kind: 'point', dir, p, at } | { kind: 'moment', axis, m, at } | { kind: 'heat', mean, diff }; at: 0…1
+  // loads of a bar: { kind: 'line', dir, q1, q2 } | { kind: 'point', dir, p, at } | { kind: 'moment', axis, m, at } | { kind: 'heat', mean, diff } | { kind: 'pre', n, m }; at: 0…1
+  // 'pre' is a prestressing tendon: n (kN, negative) and m (kN·m, a polynomial in x) are what it does to the section on its own. The answer holds what the structure adds to that.
   // stiffAxis: leave out the shortening of the bars that bend. shear: count the shear deformation (Timoshenko)
   function prepare(s, { stiffAxis = false, shear = false } = {}) {
-    const three = s.dim === 3, comps = three ? SPACE : PLANE, nc = comps.length; if (stiffAxis && (s.nodes.some((n) => n.give && n.give.some(Boolean)) || s.bars.some((b) => b.loads.some((l) => l.kind === 'heat')))) stiffAxis = false; // stretching is what these are about
+    const three = s.dim === 3, comps = three ? SPACE : PLANE, nc = comps.length; if (stiffAxis && (s.nodes.some((n) => n.give && n.give.some(Boolean)) || s.bars.some((b) => b.loads.some((l) => /heat|pre/.test(l.kind))))) stiffAxis = false; // stretching is what these are about
     const nodes = s.nodes.map((n, i) => { const hold = (n.hold || SUPPORTS[n.support] || SUPPORTS.free).map((v) => (v ? 1 : 0)), a = (n.angle || 0) * RAD, e = [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1]]; return { i, x: n.x, y: n.y, z: n.z || 0, hold, spring: hold.map((h, d) => (h ? 0 : (n.spring && n.spring[d]) || 0)), give: hold.map((h, d) => (h ? (n.give && n.give[d]) || 0 : 0)), t: [e[0][0], e[0][1]], w: [e[1][0], e[1][1]], e, load: n.load ? n.load.slice() : three ? comps.map(() => 0) : [n.fx || 0, n.fy || 0, n.m || 0], rigid: false }; });
     const bars = s.bars.map((b, i) => {
       const p = nodes[b.a], q = nodes[b.b], { L, x, y, z } = axes(p, q, three ? b.beta : 0, !three), hinge = [!!(b.hingeA || s.nodes[b.a].hinge), !!(b.hingeB || s.nodes[b.b].hinge)]; if (!hinge[0]) p.rigid = true; if (!hinge[1]) q.rigid = true;
-      const lines = [], points = [], turns = []; let e0 = 0, k0 = 0; // e0, k0: stretch and curvature the bar would take on its own when heated
+      const lines = [], points = [], turns = []; let e0 = 0, k0 = 0, slope = 0; // e0, k0: stretch and curvature (a polynomial, or 0) the bar would take on its own when heated or prestressed; g0: the same with the shear strain of a sloping tendon
       const way = { down: [0, -1, 0], snow: [0, -1, 0], right: [1, 0, 0], front: [0, 0, 1], across: y.map((v) => -v), side: z }, own = (g, k) => [k * dot(g, x), k * dot(g, y), k * dot(g, z)], round = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
       for (const l of b.loads || []) {
-        if (l.kind === 'heat') { e0 += b.alpha * l.mean; k0 += b.alpha * l.diff / b.h; } else if (l.kind === 'moment') { const g = round[l.axis || 'z']; turns.push({ x: l.at * L, m: l.m * dot(g, z), m2: -l.m * dot(g, y), t: l.m * dot(g, x) }); }
+        if (l.kind === 'heat') { e0 += b.alpha * l.mean; if (l.diff) k0 = padd(k0 || [0], [b.alpha * l.diff / b.h]); } else if (l.kind === 'pre') { e0 += l.n / (b.E * b.A * 1e2); k0 = padd(k0 || [0], l.m, 1 / (b.E * b.I * 1e-2)); slope = padd(slope || [0], l.m.slice(1).map((v, j) => v * (j + 1))); } else if (l.kind === 'moment') { const g = round[l.axis || 'z']; turns.push({ x: l.at * L, m: l.m * dot(g, z), m2: -l.m * dot(g, y), t: l.m * dot(g, x) }); }
         else if (l.kind === 'point') { const [u, v, w] = own(way[l.dir], l.p); points.push({ x: l.at * L, u, v, w }); }
         else { const f = l.dir === 'snow' ? Math.hypot(x[0], x[2]) : 1, [u1, v1, w1] = own(way[l.dir], l.q1 * f), [u2, v2, w2] = own(way[l.dir], l.q2 * f); lines.push({ u1, u2, v1, v2, w1, w2 }); }
       }
       const EA = b.E * b.A * 1e2, onlyPulls = hinge[0] && hinge[1], G = b.G || b.E / 2.6; // GPa·cm² → kN, GPa·cm⁴ → kN·m²
-      return { i, a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
+      return { i, a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
     });
     for (const n of nodes) n.turns = n.rigid || comps.some((c, k) => c > 2 && (n.hold[k] || n.spring[k] > 0 || n.load[k])); // a joint where every bar is hinged has no rotation of its own
     return { nodes, bars, three, comps, nc, keys: three ? KEYS3 : KEYS2 };
@@ -126,7 +127,7 @@
   // The rest of the virtual work of a unit state against a real one: springs, heated bars and settled supports.
   function others(m, list, unit, unitBars, real) {
     let springs = 0, give = 0, heat = 0; list.forEach((u, j) => { if (!unit[j]) return; if (u.kind === 'S') springs += real ? unit[j] * real[j] / m.nodes[u.node].spring[u.dir] : 0; else if (u.kind === 'R') give -= unit[j] * m.nodes[u.node].give[u.dir]; });
-    m.bars.forEach((b, i) => { if (b.e0 || b.k0) heat += unitBars[i].reduce((a, p) => a + b.e0 * area(p.N, p.from, p.to) + b.k0 * area(p.M, p.from, p.to), 0); }); return { springs, give, heat };
+    m.bars.forEach((b, i) => { if (b.e0 || b.k0) heat += unitBars[i].reduce((a, p) => a + b.e0 * area(p.N, p.from, p.to) + (b.k0 ? area(pmul(p.M, b.k0), p.from, p.to) : 0) + (b.g0 ? area(pmul(p.V, b.g0), p.from, p.to) : 0), 0); }); return { springs, give, heat };
   }
 
   function forces(m, extra, light) {
@@ -159,7 +160,7 @@
   const lean = (EI, GA, L) => (GA < Infinity ? 12 * EI / (GA * L * L) : 0);
   function fixedEnds(b, three) { // twelve forces: x, y, z and the moments about them, at a and at b, in the axes of the bar
     const { L, EI, EAreal } = b, f = new Float64Array(12); for (const q of b.lines) { f[0] -= L * (2 * q.u1 + q.u2) / 6; f[6] -= L * (q.u1 + 2 * q.u2) / 6; } for (const p of b.points) { f[0] -= p.u * (L - p.x) / L; f[6] -= p.u * p.x / L; }
-    const s = held(L, lean(EI, b.GA, L), b.lines, b.points, b.turns, 'v1', 'v2', 'v', 'm'); f[1] = s[0]; f[5] = s[1]; f[7] = s[2]; f[11] = s[3]; if (b.e0) { f[0] += EAreal * b.e0; f[6] -= EAreal * b.e0; } if (b.k0) { f[5] += EI * b.k0; f[11] -= EI * b.k0; }
+    const s = held(L, lean(EI, b.GA, L), b.lines, b.points, b.turns, 'v1', 'v2', 'v', 'm'); f[1] = s[0]; f[5] = s[1]; f[7] = s[2]; f[11] = s[3]; if (b.e0) { f[0] += EAreal * b.e0; f[6] -= EAreal * b.e0; } if (b.k0) { const flat = area(b.k0, 0, L) / L, tilt = 12 * (area(pmul(b.k0, [-L / 2, 1]), 0, L) + (b.g0 ? area(b.g0, 0, L) : 0)) / L ** 3 / (1 + lean(EI, b.GA, L)); f[1] -= EI * tilt; f[5] += EI * (flat - tilt * L / 2); f[7] += EI * tilt; f[11] -= EI * (flat + tilt * L / 2); } // only the even and the leaning part of a curvature push on ends that cannot move
     if (three) { const w = held(L, lean(b.EI2, b.GA2, L), b.lines, b.points, b.turns, 'w1', 'w2', 'w', 'm2'); f[2] = w[0]; f[4] = -w[1]; f[8] = w[2]; f[10] = -w[3]; for (const t of b.turns) { f[3] -= t.t * (L - t.x) / L; f[9] -= t.t * t.x / L; } } return f;
   }
   function element(b, three) {
@@ -193,14 +194,14 @@
 
   // Movement of every point of a bar, from what its ends move and from its forces. Pieces of { u, v, w }: along and across.
   function shape(bar, pieces, da, db, three = da.length === 6) {
-    const { ex, ey, ez, L, EI, EA, e0, k0 } = bar, own = (d, e) => d[0] * e[0] + d[1] * e[1] + (three ? d[2] * e[2] : 0), out = []; let u = own(da, ex); for (const p of pieces) { const z = pint(padd(p.N.map((x) => x / EA), [e0])), U = padd(z, [u - pval(z, p.from)]); out.push({ from: p.from, to: p.to, u: U }); u = pval(U, p.to); }
-    const bend = (M, V, stiff, GA, k, a, b, key) => { let v = 0, t = 0; const list = []; for (const p of pieces) { const turn = pint(padd(p[M].map((x) => x / stiff), [k])), T = padd(turn, [t - pval(turn, p.from)]), y = pint(GA < Infinity ? padd(T, p[V], -1 / GA) : T), Y = padd(y, [v - pval(y, p.from)]); list.push(Y); v = pval(Y, p.to); t = pval(T, p.to); } const tilt = (b - a - v) / L; out.forEach((o, i) => { o[key] = padd(list[i], [a, tilt]); }); };
-    bend('M', 'V', EI, bar.GA, k0, own(da, ey), own(db, ey), 'v'); if (three) bend('M2', 'V2', bar.EI2, bar.GA2, 0, own(da, ez), own(db, ez), 'w'); return out;
+    const { ex, ey, ez, L, EI, EA, e0, k0, g0 } = bar, own = (d, e) => d[0] * e[0] + d[1] * e[1] + (three ? d[2] * e[2] : 0), out = []; let u = own(da, ex); for (const p of pieces) { const z = pint(padd(p.N.map((x) => x / EA), [e0])), U = padd(z, [u - pval(z, p.from)]); out.push({ from: p.from, to: p.to, u: U }); u = pval(U, p.to); }
+    const bend = (M, V, stiff, GA, k, a, b, key, g) => { let v = 0, t = 0; const list = []; for (const p of pieces) { const turn = pint(padd(p[M].map((x) => x / stiff), k || [0])), T = padd(turn, [t - pval(turn, p.from)]), y = pint(padd(GA < Infinity ? padd(T, p[V], -1 / GA) : T, g || [0], -1)), Y = padd(y, [v - pval(y, p.from)]); list.push(Y); v = pval(Y, p.to); t = pval(T, p.to); } const tilt = (b - a - v) / L; out.forEach((o, i) => { o[key] = padd(list[i], [a, tilt]); }); };
+    bend('M', 'V', EI, bar.GA, k0, own(da, ey), own(db, ey), 'v', g0); if (three) bend('M2', 'V2', bar.EI2, bar.GA2, 0, own(da, ez), own(db, ez), 'w'); return out;
   }
 
   // Movement of a joint by virtual work: a unit load there, on the structure without its redundants, against the real forces.
   function unitLoad(r, node, dir) {
-    const m = { ...r.model, bars: r.model.bars.map((b) => ({ ...b, lines: [], points: [], turns: [], e0: 0, k0: 0 })), nodes: r.model.nodes.map((n, i) => ({ ...n, give: n.give.map(() => 0), load: n.load.map((_, d) => (i === node && d === dir ? 1 : 0)) })) };
+    const m = { ...r.model, bars: r.model.bars.map((b) => ({ ...b, lines: [], points: [], turns: [], e0: 0, k0: 0, g0: 0 })), nodes: r.model.nodes.map((n, i) => ({ ...n, give: n.give.map(() => 0), load: n.load.map((_, d) => (i === node && d === dir ? 1 : 0)) })) };
     const z = forces(m, r.spare.map((j) => nameOf(r.unknowns[j]))); if (!z.states) return null; const o1 = z.states[0], w = work(m, o1.bars, r.bars), o = others(r.model, r.unknowns, o1.values, o1.bars, r.values); return { bars: o1.bars, ...o, sum: w.sum + o.springs + o.give + o.heat, each: w.each };
   }
 
@@ -208,7 +209,7 @@
   function analyse(s, options = {}) {
     const m = prepare(s, options), f = forces(m, options.remove, true); if (f.state === 'empty' || f.state === 'mechanism') return { ...f, model: m };
     const k = stiffness(m, f.ghosts), big = f.state === 'big'; if (!k) return big ? { state: 'mechanism', loose: 1, motion: null, model: m } : { ...f, model: m, gap: NaN }; if (big) { const bars = k.bars(); return { state: f.degree ? 'hyper' : 'iso', big: true, degree: f.degree, unknowns: f.unknowns, model: m, bars, d: k.d, shapes: m.bars.map((b, i) => shape(b, bars[i], k.d[b.a], k.d[b.b])), reactions: k.reactions(), gap: 0 }; }
-    let size = Math.max(1e-9, ...m.bars.map((b) => 1e-3 * (Math.abs(b.EAreal * b.e0) + Math.abs(b.EI * b.k0) / b.L + b.EI / b.L ** 3 * [b.a, b.b].reduce((t, j) => t + m.nodes[j].give.reduce((x, v) => x + Math.abs(v), 0), 0)))), gap = 0; // imposed movements may leave no forces at all: compare with what they could cause
+    let size = Math.max(1e-9, ...m.bars.map((b) => 1e-3 * (Math.abs(b.EAreal * b.e0) + (b.k0 ? b.EI * Math.max(...[0, 0.5, 1].map((t) => Math.abs(pval(b.k0, t * b.L)))) : 0) / b.L + b.EI / b.L ** 3 * [b.a, b.b].reduce((t, j) => t + m.nodes[j].give.reduce((x, v) => x + Math.abs(v), 0), 0)))), gap = 0; // imposed movements may leave no forces at all: compare with what they could cause
     m.bars.forEach((b, i) => { const p = f.bars[i], z = p[p.length - 1], e = k.ends[i], at = (q, key, x) => (q[key] ? pval(q[key], x) : 0), l = 1 / b.L, mine = [-at(p[0], 'N', 0), at(p[0], 'V', 0), at(p[0], 'V2', 0), -at(p[0], 'T', 0) * l, at(p[0], 'M2', 0) * l, -at(p[0], 'M', 0) * l, at(z, 'N', b.L), -at(z, 'V', b.L), -at(z, 'V2', b.L), at(z, 'T', b.L) * l, -at(z, 'M2', b.L) * l, at(z, 'M', b.L) * l]; mine.forEach((v, j) => { const o = j % 6 > 2 ? e[j] * l : e[j]; size = Math.max(size, Math.abs(v)); gap = Math.max(gap, Math.abs(v - o)); }); });
     const reactions = m.nodes.map(() => m.comps.map(() => 0)); f.unknowns.forEach((u, j) => { if (u.kind !== 'R' && u.kind !== 'S') return; const e = m.nodes[u.node].e[m.comps[u.dir] % 3], turn = m.comps[u.dir] > 2; m.comps.forEach((c, k2) => { if (c > 2 === turn) reactions[u.node][k2] += f.values[j] * e[c % 3]; }); });
     return { ...f, model: m, d: k.d, shapes: m.bars.map((b, i) => shape(b, f.bars[i], k.d[b.a], k.d[b.b])), reactions, gap: gap / size };

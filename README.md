@@ -9,7 +9,7 @@
 Nothing to install and nothing is sent anywhere. It also works offline: download `index.html` and double-click it. English and Spanish.
 
 > [!WARNING]
-> Tsuriai is for learning and for checking exercises. **It is not for designing real structures.** It applies no code and checks no sections.
+> Tsuriai is for learning and for checking exercises. **It is not for designing real structures.** Concrete sections are checked with the laws of EN 1992-1-1:2004 and the factors you enter. Nothing else is checked.
 
 Many programs give you the diagrams. Tsuriai also shows how to get there: it writes out the force method with the numbers of *your* structure.
 
@@ -22,6 +22,9 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
 | **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
 | **Loads** | Forces, moments, line loads, self-weight and **temperature** (even or from one face to the other). |
+| **Concrete sections** | Plain, reinforced or **prestressed**: rectangle, T, I, box, round, hollow or any shape given by its widths. Enter the materials, the bars and the tendons. It gives the N–M diagram, bending both ways, neutral axis, steel needed, shear, service stresses, cracking and the moment–curvature diagram. |
+| **Prestress** | Straight or parabolic tendons in each bar, with their forces from the restraints. You enter the stress after losses. |
+| **Concrete check** | Every concrete bar against its forces, in colour and in a table: how much of its strength is used, where and in which combination. |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
 | **Load cases** | Combinations with your own factors, and their **envelope**. No code is applied for you. |
 | **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
@@ -60,6 +63,9 @@ Moving trains, buckling and vibration use the stiffness matrix only. Buckling an
 | Known formulas: settlement, temperature, beams on springs, influence lines, two axles on a beam | the same |
 | Known formulas: Euler struts and the frequencies of beams | the same to 7 digits |
 | An ordinary finite element mesh (numpy, scipy), 40 plane and 14 space frames: buckling and frequencies | within 6 parts in 100 000 |
+| [concreteproperties](https://github.com/robbievanleeuwen/concrete-properties) 0.8, 60 random concrete sections, reinforced and prestressed, some bent both ways: strength | within 3 parts in 10 000 |
+| The same, 24 cracked sections: stresses in steel and concrete | within 6 parts in 10 000 |
+| Known formulas: concrete block of a rectangle, cracked section, prestressed beams of one and two spans | the same |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
 Run them with `node --test` and the scripts in `compare/`.
@@ -70,7 +76,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small movements. Second-order effects are left out, and so are warping in torsion, lateral-torsional buckling and dynamic effects of the train. Loads and supports act on the axis of the bars. No slabs or walls.
+Straight bars, constant section, elastic material, small movements. Second-order effects are left out, and so are warping in torsion, lateral-torsional buckling and dynamic effects of the train. Loads and supports act on the axis of the bars. In concrete: no torsion check, no slender columns, no crack width, no prestress losses, and shear only in the direction of the depth. No slabs or walls.
 
 ## Working on it
 
@@ -85,11 +91,13 @@ node --test
 | --- | --- |
 | `src/core.js` | both methods, no page needed |
 | `src/sections.js` | profiles and materials |
+| `src/concrete.js`, `src/checks.js` | concrete sections, and their check along the bars |
 | `src/edit.js` | the model: changes, load cases, files, links, templates |
 | `src/moving.js` | influence lines and trains |
 | `src/modes.js` | buckling and vibration |
 | `src/dxf.js` | reads DXF drawings |
 | `src/draw.js`, `src/draw3.js` | the drawing, as SVG, in the plane and in space |
+| `src/concreteview.js` | the drawings of the concrete section window |
 | `src/solution.js` | the written solution |
 | `src/app.js`, `src/words.js`, `src/icons.js` | the page, its texts and its icons |
 

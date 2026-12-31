@@ -17,7 +17,7 @@
   // keep: the loads of the structure stay, and the moving ones are added to them
   function setup(flat, options, keep) {
     const way = road(flat); if (!way) return null; const m = Core.prepare(flat, options), f = Core.forces(m, undefined, true); if (f.state === 'mechanism') return null;
-    const bare = keep ? m : { ...m, nodes: m.nodes.map((n) => ({ ...n, load: n.load.map(() => 0), give: n.give.map(() => 0) })), bars: m.bars.map((b) => ({ ...b, lines: [], points: [], turns: [], e0: 0, k0: 0 })) }, run = Core.frame(bare, f.ghosts); if (!run) return null;
+    const bare = keep ? m : { ...m, nodes: m.nodes.map((n) => ({ ...n, load: n.load.map(() => 0), give: n.give.map(() => 0) })), bars: m.bars.map((b) => ({ ...b, lines: [], points: [], turns: [], e0: 0, k0: 0, g0: 0 })) }, run = Core.frame(bare, f.ghosts); if (!run) return null;
     return { way, bare, solve(loads) { const model = put(bare, way, loads), a = run(model), bars = a.bars(); return { model, d: a.d, bars, reactions: a.reactions(), get shapes() { return model.bars.map((b, i) => Core.shape(b, bars[i], a.d[b.a], a.d[b.b])); } }; } };
   }
   const value = (r, what) => (what.kind === 'R' ? r.reactions[what.node][what.dir] : what.kind === 'd' ? r.d[what.node][what.dir] : (() => { const x = what.at * r.model.bars[what.bar].L, p = r.bars[what.bar].find((q) => x <= q.to + 1e-9) || r.bars[what.bar][0]; return pval(p[what.kind], x); })());
