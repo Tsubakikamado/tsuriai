@@ -22,7 +22,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
 | **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
 | **Loads** | Forces, moments, line loads, self-weight and **temperature** (even or from one face to the other). |
-| **Concrete sections** | Plain, reinforced or **prestressed**: rectangle, T, I, box, round, hollow or any shape given by its widths. Enter the materials, the bars and the tendons. It gives the N–M diagram, bending both ways, neutral axis, steel needed, shear, service stresses, cracking and the moment–curvature diagram. |
+| **Concrete sections** | Plain, reinforced or **prestressed**: rectangle, T, I, box, round, hollow or any shape given by its widths. Enter the materials, the bars and the tendons. It gives the N–M diagram, bending both ways, neutral axis, steel needed, shear, service stresses, cracking and the moment–curvature diagram. The drawing follows every change, and you can drag the rows of bars and the edges. |
 | **Prestress** | Straight or parabolic tendons in each bar, with their forces from the restraints. You enter the stress after losses. |
 | **Concrete check** | Every concrete bar against its forces, in colour and in a table: how much of its strength is used, where and in which combination. |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
