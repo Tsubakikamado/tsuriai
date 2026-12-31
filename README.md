@@ -27,6 +27,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Buckling** | Load factor and shape of the first three modes. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
+| **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. White or black drawing background. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
 **The written solution**, ready to print: the released structure, a diagram for each unknown, every δ coefficient bar by bar (with its springs, temperature and settlement), the compatibility equations and the equations of N, V and M. Choose which restraints to release and watch the numbers change while the answer stays the same. It also gives the movement of any joint with a unit load.
@@ -81,7 +82,7 @@ node --test
 | `src/dxf.js` | reads DXF drawings |
 | `src/draw.js` | the drawing, as SVG |
 | `src/solution.js` | the written solution |
-| `src/app.js`, `src/words.js` | the page and its texts |
+| `src/app.js`, `src/words.js`, `src/icons.js` | the page, its texts and its icons |
 
 Found a wrong number? Open an issue with the link to the structure. That is the most useful report there is.
 
