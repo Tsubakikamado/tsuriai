@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
-<meta name="description" content="2D and 3D frame analysis in the browser: load cases, combinations, envelopes, and the whole solution by virtual work. For learning, not for real design.">
+<meta name="description" content="2D and 3D frame analysis in the browser: second order, concrete sections, moving trains, and the whole solution by virtual work. For learning, not for real design.">
 <title>Tsuriai</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23f4f7f8'/%3E%3Cpath d='M2 5q6 11 12 0z' fill='%23d1442c' fill-opacity='.35' stroke='%23d1442c'/%3E%3Cpath d='M2 5h12' stroke='%2316222b' stroke-width='1.8'/%3E%3Cpath d='M2 5l-1.500 3h3zM14 5l-1.500 3h3z' fill='%2316222b'/%3E%3C/svg%3E">
 <style>/*style.css*/</style>
 </head>
 <body>
 <div id="app">
-  <header id="menubar"><h1>Tsuriai</h1><nav id="menus"></nav></header>
+  <header id="menubar"><h1><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M3 6q10 17 20 0z" class="lens"/><path d="M1.500 6h23" class="beam"/><path d="M3 7l-2.500 5h5zM23 7l-2.500 5h5z" class="feet"/></svg>Tsuriai</h1><nav id="menus"></nav><div id="quick" role="toolbar"></div><div id="named"></div><div id="which"></div><div id="go"></div></header>
+  <nav id="rail"></nav>
   <div id="ribbon" role="toolbar"></div>
   <div id="opts"></div>
-  <div id="draw" role="toolbar"></div>
   <aside id="tree"></aside>
-  <main id="desk"><div id="windows"></div><section id="tables" hidden></section></main>
+  <main id="desk"><div class="split" data-of="tree"></div><div class="split" data-of="props"></div><div id="windows"></div><div class="split" data-of="tables"></div><section id="tables" hidden></section></main>
   <aside id="props"></aside>
   <footer id="status"></footer>
 </div>

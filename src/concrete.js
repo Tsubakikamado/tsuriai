@@ -40,7 +40,9 @@
   // laws: { cuts: strains where the formula changes, at(strain) → kN/m² }
   const ultimate = (c) => { const { e2, n } = limits(c.fck), f = design(c).fcd * 1e3; return { cuts: [0, -e2], at: (e) => (e >= 0 ? 0 : e <= -e2 ? -f : -f * (1 - (1 + e / e2) ** n)) }; };
   const elastic = (c, tension) => { const E = modulus(c) * 1e6 / (1 + c.phi); return { cuts: [0], at: (e) => (e > 0 && !tension ? 0 : E * e) }; };
-  const mean = (c) => { const f = fcm(c), E = modulus(c) * 1e6, e1 = Math.min(0.7 * f ** 0.31, 2.8) / 1e3, eu = (c.fck <= 50 ? 3.5 : 2.8 + 27 * ((98 - f) / 100) ** 4) / 1e3, k = 1.05 * E * e1 / (f * 1e3), et = fctm(c) * 1e3 / E; return { eu, cuts: [0, et, -e1, -eu], at: (e) => { if (e >= 0) return e <= et ? E * e : 0; const q = -e / e1; if (-e > eu) return 0; return -f * 1e3 * (k * q - q * q) / (1 + (k - 2) * q); } }; }; // 3.1.5, for the real behaviour
+  // 3.1.5, for the real behaviour. f: MPa, E: GPa; creep stretches the strains; tension: whether it holds up to fctm
+  const sargin = (c, f, E0, creep, tension) => { const E = E0 * 1e6, g = 1 + creep, e1 = Math.min(0.7 * fcm(c) ** 0.31, 2.8) / 1e3, eu = (c.fck <= 50 ? 3.5 : 2.8 + 27 * ((98 - fcm(c)) / 100) ** 4) / 1e3, k = 1.05 * E * e1 / (f * 1e3), et = tension ? fctm(c) * 1e3 / E : 0; return { eu: eu * g, cuts: [0, et, -e1 * g, -eu * g], at: (e) => { if (e >= 0) return e <= et ? E * e : 0; const q = -e / e1 / g; if (-e > eu * g * (1 + 1e-12)) return 0; return -f * 1e3 * (k * q - q * q) / (1 + (k - 2) * q); } }; };
+  const mean = (c) => sargin(c, fcm(c), modulus(c), 0, true);
   const bar = (f, E) => (e) => Math.max(-f, Math.min(f, E * e)); // MPa, GPa·1000
 
   // ---- the section ready to be asked ----
@@ -116,6 +118,17 @@
     const ey = c.fyk / c.Es / 1e3, i = pts.findIndex((q) => q.steel >= ey); let yielded = null; if (i > 0) { const a = pts[i - 1], b = pts[i], t = (ey - a.steel) / (b.steel - a.steel); yielded = { k: a.k + (b.k - a.k) * t, M: a.M + (b.M - a.M) * t }; } return { pts, cracked: { M: kc, k: k1 * side }, yielded, last: pts[pts.length - 1] };
   }
 
+  // A slender column by the model column of 5.8.6: strains with design values, deflection l0²·κ/10. What is left for the first-order moment is the
+  // difference between what the section gives and what N asks for because the column has moved; its highest point is the strength.
+  function slender(o, N, l0, side = 1, n = 80) {
+    if (!(N < 0) || !(l0 > 0)) return null; const c = o.spec, D = design(c), law = sargin(c, D.fcd, modulus(c) / 1.2, c.phi, false), sa = bar(D.fyd, c.Es * 1e3), sp = bar(D.fpd, c.Ep * 1e3), st = (b) => (b.on ? sp : sa), edge = side > 0 ? o.yt : -o.yb, P = -N, A = o.m.A;
+    const at = (k) => { let a = k * edge - law.eu, b = 0.05 + a; if (forces(o, law, st, a, k * side, 0).N > N) return null; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (forces(o, law, st, m, k * side, 0).N > N) b = m; else a = m; } return forces(o, law, st, a, k * side, 0).M * side; };
+    const lambda = l0 / Math.sqrt(o.m.I / A), nu = P / (A * D.fcd * 1e3), limit = 20 * 0.7 * 1.1 * 0.7 / Math.sqrt(nu); if (at(1e-7) === null) return { lambda, limit, nu, pts: [], M1: 0 }; let lo = 1e-7, hi = 1e-3; while (hi < 5 && at(hi) !== null) { lo = hi; hi *= 2; } for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (at(m) === null) hi = m; else lo = m; }
+    const pts = []; for (let i = 0; i <= n; i++) { const k = lo * (i / n) ** 1.3, M = at(k); if (M !== null) pts.push({ k, M, M2: P * k * l0 * l0 / 10 }); } let i = 0; pts.forEach((p, j) => { if (p.M - p.M2 > pts[i].M - pts[i].M2) i = j; }); let a = pts[Math.max(0, i - 1)].k, b = pts[Math.min(pts.length - 1, i + 1)].k; const f = (k) => at(k) - P * k * l0 * l0 / 10; for (let q = 0; q < 40; q++) { const x = a + (b - a) * 0.382, y = a + (b - a) * 0.618; if (f(x) > f(y)) b = y; else a = x; } const k = (a + b) / 2, M = at(k); return { lambda, limit, nu, pts, k, M1: Math.max(0, M - P * k * l0 * l0 / 10), M, M2: P * k * l0 * l0 / 10, ei: l0 / 400, section: Math.max(...pts.map((p) => p.M)) };
+  }
+  // slenderness of a bar as part of a structure, both ways, with its own length, and the limit under which second order may be left out
+  function slim(o, N, L, both) { if (!(N < 0)) return null; const { A, I, I2 } = o.m; return { lambda: L / Math.sqrt((both ? Math.min(I, I2) : I) / A), limit: 10.78 / Math.sqrt(-N / (A * design(o.spec).fcd * 1e3)) }; }
+
   // ---- shear in the plane of the depth: 6.2.2, 6.2.3 and, for plain concrete, 12.6.3 ----
   function shear(o, N, M) {
     const c = o.spec, { fcd, fctd } = design(c); if (/round|ring/.test(c.kind)) return null; const A = o.m.A * 1e6, scp = Math.max(0, (o.P - N) * 1e3 / A), side = M < 0 || (M === 0 && o.Mp > 0) ? -1 : 1;
@@ -137,5 +150,5 @@
     return { kind, type, size: z, fck: num(o.fck, 8, 90), gc: num(o.gc, 0.5, 5), acc: num(o.acc, 0.1, 2), act: num(o.act, 0, 2), g: num(o.g, 0, 100), phi: num(o.phi, 0, 10), soft: num(o.soft, 0.01, 1), fyk: num(o.fyk, 50, 2000), gs: num(o.gs, 0.5, 5), Es: num(o.Es, 1, 500), eud: num(o.eud, 0, 1000), c: num(o.c, 0, 500), net: !!o.net, rows: list(o.rows, 30, (r) => ({ n: Math.round(num(r.n, 0, 200)), d: num(r.d, 1, 100), ...(r.ring ? { ring: true } : {}), y: num(r.y, 0, r.ring ? h / 2 : h) })), tendons: list(o.tendons, 30, (t) => ({ n: Math.round(num(t.n, 0, 200)), A: num(t.A, 1, 1e5), y: num(t.y, 0, h), s: num(t.s, 0, 3000) })), fpk: num(o.fpk, 100, 3000), gp: num(o.gp, 0.5, 5), Ep: num(o.Ep, 1, 500), stir: { d: num(o.stir.d, 0, 50), legs: Math.round(num(o.stir.legs, 1, 40)), s: num(o.stir.s, 1, 500), cot: num(o.stir.cot, 0.5, 3) } };
   }
   const force = (spec) => (spec.type === 'pre' ? spec.tendons.reduce((a, t) => a + t.n * t.A * t.s * 1e-3, 0) : 0); // kN
-  root.Concrete = { KINDS, TYPES, SIZES, fresh, loops, chords, moments, forFrame, modulus, fctm, design, limits, build, forces, collapse, pull, failing, check, interaction, service, crack, homogenised, curve, shear, needed, clean, force, span };
+  root.Concrete = { KINDS, TYPES, SIZES, fresh, loops, chords, moments, forFrame, modulus, fctm, design, limits, build, forces, collapse, pull, failing, check, interaction, service, crack, homogenised, curve, shear, slender, slim, needed, clean, force, span };
 })(typeof module === 'object' && module.exports ? module.exports : window);

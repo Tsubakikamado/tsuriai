@@ -15,6 +15,9 @@
   const area = (p, a, b) => { const q = pint(p); return pval(q, b) - pval(q, a); };
   // where a polynomial of degree 1 or 2 is zero, strictly between a and b
   function zeros(p, a, b) {
+    if (p.length > 3 && p.slice(3).some(Boolean)) { // higher degrees, from second order: look for changes of sign between the zeros of the derivative
+      const e = (b - a) * 1e-9, turns = [a, ...zeros(p.slice(1).map((c, i) => c * (i + 1)), a, b), b], out = []; for (let i = 0; i + 1 < turns.length; i++) { let l = turns[i], r = turns[i + 1], fl = pval(p, l); if (fl * pval(p, r) >= 0) continue; for (let k = 0; k < 60 && r - l > 1e-13 * b; k++) { const q = (l + r) / 2, f = pval(p, q); if (f * fl > 0) { l = q; fl = f; } else r = q; } const x = (l + r) / 2; if (x > a + e && x < b - e) out.push(x); } return out;
+    }
     const [c = 0, m = 0, k = 0] = p, size = Math.max(Math.abs(c), Math.abs(m * b), Math.abs(k * b * b), 1e-300);
     let r = [];
     if (Math.abs(k * b * b) > 1e-11 * size) { const d = m * m - 4 * k * c; if (d >= 0) { const s = Math.sqrt(d), q = -(m + (m < 0 ? -s : s)) / 2; r = q === 0 ? [0] : [q / k, c / q]; } } else if (Math.abs(m * b) > 1e-11 * size) r = [-c / m];
@@ -169,9 +172,10 @@
     bend(EI, lean(EI, b.GA, L), 1, 5, 1); if (three) { bend(b.EI2, lean(b.EI2, b.GA2, L), 2, 4, -1); pair(3, 9, b.GJ / L); } return k;
   }
   const spread = (b, comps) => (k, r) => { const c = comps[k]; return r < 3 === c < 3 ? [b.ex, b.ey, b.ez][r % 3][c % 3] : 0; }; // share of global movement k in the bar's own movement r
-  function frame(m, ghosts = []) {
+  // how: other formulas for the bars, for second order: { element(bar), fixed(bar) }
+  function frame(m, ghosts = [], how = { element: (b) => element(b, m.three), fixed: (b) => fixedEnds(b, m.three) }) {
     const { comps, nc, three } = m, n = m.nodes.length * nc, K = Array.from({ length: n }, () => new Float64Array(n)), R = [0, 1, 2, 3, 4, 5], parts = m.bars.map((b) => {
-      const k = element(b, three), cuts = [], loose = three ? [3, 4, 5] : [5]; [0, 1].forEach((e) => { if (b.hinge[e]) for (const d of loose) { const j = d + 6 * e, pivot = k[j][j], ref = (d === 3 ? b.GJ : d === 4 ? b.EI2 : b.EI) / b.L; if (Math.abs(pivot) > 1e-9 * ref) { const row = k[j].slice(), col = row.map((_, i) => k[i][j] / pivot); cuts.push([j, col]); for (let i = 0; i < 12; i++) for (let q = 0; q < 12; q++) k[i][q] -= col[i] * row[q]; } for (let i = 0; i < 12; i++) k[j][i] = k[i][j] = 0; } });
+      const k = how.element(b), cuts = [], loose = three ? [3, 4, 5] : [5]; [0, 1].forEach((e) => { if (b.hinge[e]) for (const d of loose) { const j = d + 6 * e, pivot = k[j][j], ref = (d === 3 ? b.GJ : d === 4 ? b.EI2 : b.EI) / b.L; if (Math.abs(pivot) > 1e-9 * ref) { const row = k[j].slice(), col = row.map((_, i) => k[i][j] / pivot); cuts.push([j, col]); for (let i = 0; i < 12; i++) for (let q = 0; q < 12; q++) k[i][q] -= col[i] * row[q]; } for (let i = 0; i < 12; i++) k[j][i] = k[i][j] = 0; } });
       const to = spread(b, comps), T = R.map((r) => comps.map((_, q) => to(q, r))), at = [b.a * nc, b.b * nc]; // T: own movements of an end from those of its joint
       for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) for (let i = 0; i < nc; i++) for (let j = 0; j < nc; j++) { let v = 0; for (let r = 0; r < 6; r++) if (T[r][i]) for (let c = 0; c < 6; c++) if (T[c][j]) v += T[r][i] * k[p * 6 + r][q * 6 + c] * T[c][j]; K[at[p] + i][at[q] + j] += v; }
       const release = (f) => { for (const [j, col] of cuts) { const fj = f[j]; for (let i = 0; i < 12; i++) f[i] -= col[i] * fj; } [0, 1].forEach((e) => { if (b.hinge[e]) for (const d of loose) f[d + 6 * e] = 0; }); return f; }; return { k, T, at, release };
@@ -179,10 +183,10 @@
     const dirs = m.nodes.map((p, i) => comps.map((c, k) => { const e = p.e[c % 3], l = []; comps.forEach((c2, q) => { if (c2 < 3 === c < 3 && e[c2 % 3]) l.push([i * nc + q, e[c2 % 3]]); }); return l; })); // each movement of a joint, along its own support
     let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, K[i][i]); m.nodes.forEach((p, i) => comps.forEach((_, k) => { if (p.spring[k]) for (const [a, x] of dirs[i][k]) for (const [b, y] of dirs[i][k]) K[a][b] += p.spring[k] * x * y; })); for (const g of ghosts) { const v = g.move.flat(), l = Math.hypot(...v); for (let i = 0; i < n; i++) if (v[i]) for (let j = 0; j < n; j++) if (v[j]) K[i][j] += top * 1e-3 * v[i] * v[j] / l / l; }
     const free = []; m.nodes.forEach((p, i) => comps.forEach((c, k) => { if (!p.hold[k] && (c < 3 || p.rigid || p.spring[k])) free.push(dirs[i][k]); }));
-    const A = free.map((u) => { const r = new Float64Array(free.length); free.forEach((v, q) => { let s = 0; for (const [i, x] of u) for (const [j, y] of v) s += x * K[i][j] * y; r[q] = s; }); return r; }), g = A.map((r, i) => 1 / Math.sqrt(Math.abs(r[i]) || 1)), lu = free.length ? factor(A.map((r, i) => r.map((v, j) => v * g[i] * g[j])), 1e-13) : () => []; if (!lu) return null;
+    const A = free.map((u) => { const r = new Float64Array(free.length); free.forEach((v, q) => { let s = 0; for (const [i, x] of u) for (const [j, y] of v) s += x * K[i][j] * y; r[q] = s; }); return r; }), g = A.map((r, i) => 1 / Math.sqrt(Math.abs(r[i]) || 1)), lu = free.length ? factor(A.map((r, i) => r.map((v, j) => v * g[i] * g[j])), 1e-13) : () => []; if (!lu) return null; if (how.watch) how.watch(A);
     // m2: the same structure, maybe with other loads
     return (m2) => {
-      const F = new Float64Array(n), own = parts.map((e, i) => { const f = e.release(fixedEnds(m2.bars[i], three)); for (let p = 0; p < 2; p++) for (let r = 0; r < 6; r++) { const v = f[p * 6 + r]; if (v) for (let q = 0; q < nc; q++) F[e.at[p] + q] -= e.T[r][q] * v; } return f; }), d = new Float64Array(n);
+      const F = new Float64Array(n), own = parts.map((e, i) => { const f = e.release(how.fixed(m2.bars[i])); for (let p = 0; p < 2; p++) for (let r = 0; r < 6; r++) { const v = f[p * 6 + r]; if (v) for (let q = 0; q < nc; q++) F[e.at[p] + q] -= e.T[r][q] * v; } return f; }), d = new Float64Array(n);
       m2.nodes.forEach((p, i) => comps.forEach((_, k) => { F[i * nc + k] += p.load[k]; if (p.give[k]) for (const [j, x] of dirs[i][k]) d[j] += p.give[k] * x; }));
       const known = d.some(Boolean), B = Float64Array.from(free, (u, r) => g[r] * u.reduce((s, [i, x]) => { let v = F[i]; if (known) for (let j = 0; j < n; j++) if (d[j]) v -= K[i][j] * d[j]; return s + x * v; }, 0)), x = lu(B); free.forEach((u, i) => u.forEach(([j, y]) => { d[j] += y * x[i] * g[i]; }));
       const ends = parts.map(({ k, T, at }, i) => { const v = new Float64Array(12); for (let p = 0; p < 2; p++) for (let r = 0; r < 6; r++) for (let q = 0; q < nc; q++) v[p * 6 + r] += T[r][q] * d[at[p] + q]; return own[i].map((f, q) => { let s = f; const r = k[q]; for (let j = 0; j < 12; j++) s += r[j] * v[j]; return s; }); }); // joints on the bar, its own axes
@@ -230,5 +234,5 @@
       const out = []; for (const x of [...xs].sort((a, b) => a - b)) { let hi = -Infinity, lo = Infinity; for (const r of list) for (const p of r.bars[i]) if (x >= p.from - 1e-12 && x <= p.to + 1e-12) { const v = pval(p[key], x); hi = Math.max(hi, v); lo = Math.min(lo, v); } out.push({ x, hi, lo }); } return out; });
   }
 
-  root.Core = { shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
+  root.Core = { element, fixedEnds, padd, pint, shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
 })(typeof module === 'object' && module.exports ? module.exports : window);

@@ -2,7 +2,7 @@
 
 **Frame analysis in 2D and 3D in your browser, with the whole solution worked out by hand.**
 
-![Drawing a frame, copying it in depth and running it in 3D, a train crossing a viaduct while its bending moments change, a building with solid sections and its buckling shape, and a solution by virtual work](docs/tsuriai.gif)
+![Drawing a frame, copying it in depth and running it in 3D, a building with its stresses in colour on the bars, its deflected shape and its buckling shape, a train crossing a viaduct while its bending moments change, a concrete section that follows the mouse, and the calculation report](docs/tsuriai.gif)
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
@@ -18,21 +18,24 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | | |
 | --- | --- |
 | **Model** | In the plane or in **space**. Start from a blank sheet, a template (continuous beam, frame, truss, 3D building, lattice tower) or a **DXF** drawing. Turn a flat frame into 3D and copy it in depth. |
-| **3D views** | Turn the model freely, or look at it from the front, from above or from the side. Draw on any plane. Show bars as lines or with the real shape of their section. |
+| **3D views** | Bars with the real shape of their section, drawn by the graphics card. Turn the model freely, or click a face of the cube. Draw on any plane. |
+| **Second order** | **P-Delta**, with the exact functions of a bent bar under axial force. Out of plumb and bow of the bars, in the direction you choose. It tells you if the structure buckles under its loads. |
 | **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
 | **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
 | **Loads** | Forces, moments, line loads, self-weight and **temperature** (even or from one face to the other). |
 | **Concrete sections** | Plain, reinforced or **prestressed**: rectangle, T, I, box, round, hollow or any shape given by its widths. Enter the materials, the bars and the tendons. It gives the N–M diagram, bending both ways, neutral axis, steel needed, shear, service stresses, cracking and the moment–curvature diagram. The drawing follows every change, and you can drag the rows of bars and the edges. |
+| **Slender columns** | Slenderness of every compressed concrete bar and its limit, and the model column of EN 1992-1-1:2004 (5.8.6): what the section gives against what the axial force asks for once the column has moved. |
 | **Prestress** | Straight or parabolic tendons in each bar, with their forces from the restraints. You enter the stress after losses. |
 | **Concrete check** | Every concrete bar against its forces, in colour and in a table: how much of its strength is used, where and in which combination. |
 | **Sections** | 56 IPE, HEA and HEB profiles, rectangles, round and box tubes, or your own values, in steel, concrete, timber or aluminium. |
 | **Load cases** | Combinations with your own factors, and their **envelope**. No code is applied for you. |
 | **Run** | Build the structure, press Run (F5) and the results appear. Any change puts them away. If you prefer, results can follow every change at once. |
-| **Results** | Axial force, shear and moment both ways, torsion, deflected shape, reactions and **stress**. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
+| **Results** | Axial force, shear and moment both ways, torsion, deflected shape, reactions and **stress**, in colour on the surface of the bars. Point at a bar to read any section. Tables for your spreadsheet, and pictures of any window. |
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Buckling** | Load factor and shape of the first three modes. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
-| **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. White or black drawing background. |
+| **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. Light or dark drawing background. |
+| **Report** | A calculation report ready to print: basis, geometry, sections, loads, combinations, reactions, diagrams, movements, stress and concrete check. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
 **The written solution**, ready to print: the released structure, a diagram for each unknown, every δ coefficient bar by bar (with its springs, temperature and settlement), the compatibility equations and the equations of the internal forces. Choose which restraints to release and watch the numbers change while the answer stays the same. It also gives the movement of any joint with a unit load.
@@ -50,7 +53,7 @@ Every structure is solved twice, by methods that share no equations:
 
 The screen says how many digits they agree to, and warns you if they do not. Large structures (from about a hundred bars in 3D) are solved with the stiffness matrix only, and the log says so.
 
-Moving trains, buckling and vibration use the stiffness matrix only. Buckling and vibration do not use a mesh of cubic pieces either: each bar has its exact functions, and the Wittrick–Williams count makes sure no mode is missed. Where the axial force changes along a bar, buckling takes it in short stretches.
+Moving trains, second order, buckling and vibration use the stiffness matrix only. In second order each stretch of bar is solved with a power series summed to the last digits, and the axial forces are found by repeating. Buckling and vibration do not use a mesh of cubic pieces either: each bar has its exact functions, and the Wittrick–Williams count makes sure no mode is missed. Where the axial force changes along a bar, buckling takes it in short stretches.
 
 | Checked against | Result |
 | --- | --- |
@@ -65,6 +68,8 @@ Moving trains, buckling and vibration use the stiffness matrix only. Buckling an
 | An ordinary finite element mesh (numpy, scipy), 40 plane and 14 space frames: buckling and frequencies | within 6 parts in 100 000 |
 | [concreteproperties](https://github.com/robbievanleeuwen/concrete-properties) 0.8, 60 random concrete sections, reinforced and prestressed, some bent both ways: strength | within 3 parts in 10 000 |
 | The same, 24 cracked sections: stresses in steel and concrete | within 6 parts in 10 000 |
+| Known formulas in second order: cantilever and pressed beam, tie with a line load, buckling limit with and without shear | the same |
+| An ordinary finite element mesh, 24 pieces in each bar, 14 space frames in second order: movements and moments | within 7 parts in 100 000 |
 | Known formulas: concrete block of a rectangle, cracked section, prestressed beams of one and two spans | the same |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
@@ -76,7 +81,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small movements. Second-order effects are left out, and so are warping in torsion, lateral-torsional buckling and dynamic effects of the train. Loads and supports act on the axis of the bars. In concrete: no torsion check, no slender columns, no crack width, no prestress losses, and shear only in the direction of the depth. No slabs or walls.
+Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains and influence lines are first order. Loads and supports act on the axis of the bars. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. No slabs or walls.
 
 ## Working on it
 
@@ -94,9 +99,11 @@ node --test
 | `src/concrete.js`, `src/checks.js` | concrete sections, and their check along the bars |
 | `src/edit.js` | the model: changes, load cases, files, links, templates |
 | `src/moving.js` | influence lines and trains |
+| `src/second.js` | second order |
 | `src/modes.js` | buckling and vibration |
 | `src/dxf.js` | reads DXF drawings |
 | `src/draw.js`, `src/draw3.js` | the drawing, as SVG, in the plane and in space |
+| `src/solid.js` | the solid bars under the drawing, with WebGL and no libraries |
 | `src/concreteview.js` | the drawings of the concrete section window |
 | `src/solution.js` | the written solution |
 | `src/app.js`, `src/words.js`, `src/icons.js` | the page, its texts and its icons |
