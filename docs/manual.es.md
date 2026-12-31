@@ -1,0 +1,222 @@
+# Manual de Tsuriai
+
+[English](manual.en.md)
+
+## Antes de empezar
+
+Tsuriai calcula estructuras de barras rectas, en 2D y en 3D: vigas, pórticos y celosías. Funciona en el navegador. No hay que instalar nada y tu modelo no sale de tu ordenador.
+
+> **Uso docente.** Sirve para aprender y para comprobar ejercicios. No vale para calcular estructuras que se vayan a construir.
+
+Este manual también está dentro del programa: pulsa **F1**. Se abre por el apartado del paso en el que estás y puedes seguir trabajando con él a la vista.
+
+## Tu primera viga
+
+Una viga de 6 m con 10 kN/m. Son cinco minutos y ves todo el recorrido.
+
+![La viga ya calculada, con su diagrama de momentos](img/es-viga.webp)
+
+1. Pulsa **Nuevo**, elige **En blanco** en el plano (2D) y acepta. La herramienta **Barra** ya está elegida.
+2. Haz clic en un punto de la cuadrícula, mueve el ratón hacia la derecha hasta que marque **6 m** y haz clic otra vez. Pulsa **Esc** para terminar.
+3. Pulsa **Apoyo**. Arriba, elige el triángulo (**Articulado**) y haz clic en el extremo izquierdo. Elige el triángulo con ruedas (**Carrito**) y haz clic en el derecho.
+4. A la izquierda, pasa a **Cargas**. Pulsa **Repartida**, deja 10 kN/m hacia abajo y haz clic en la barra.
+5. Pulsa **Ejecutar** o **F5**.
+
+Tiene que salir:
+
+| Resultado | Valor | A mano |
+| --- | --- | --- |
+| Reacción en cada apoyo | 30 kN | q·L/2 |
+| Momento máximo, en el centro | 45 kN·m | q·L²/8 |
+| Flecha en el centro (IPE 300) | 9,88 mm | 5·q·L⁴/384·E·I, más un poco por el cortante |
+
+Pasa el ratón por la barra y verás los esfuerzos y la flecha de cada punto. Para leer el cálculo entero, ve a **Memoria** y pulsa **Resolución**.
+
+## La ventana
+
+![Partes de la ventana](img/es-ventana.webp)
+
+- **Pasos**, a la izquierda: Modelo, Cargas, Análisis, Resultados, Hormigón y Memoria. Cada paso enseña arriba sus herramientas. Puedes ir y volver cuando quieras.
+- **Punto de color en Análisis**: naranja, falta ejecutar; verde, calculado; rojo, la estructura no se puede resolver.
+- **Barra de opciones**, bajo las herramientas: lo que va a poner la herramienta que tienes en la mano, como el valor de una carga.
+- **Modelo**: hipótesis, combinaciones y secciones. Pulsa una sección y se seleccionan todas sus barras.
+- **Dos ventanas de dibujo**: cada una enseña lo que elijas en su cabecera. La de la línea azul es la activa, y es la que cambia al pulsar un resultado. El botón del cuadrado la amplía, y el de la cámara guarda una imagen.
+- **Propiedades**, a la derecha: los datos de lo que tengas seleccionado.
+- **Tablas**, abajo: resultados en números. La primera pestaña, **Salida**, es el registro de cada cálculo.
+
+Los paneles cambian de tamaño si arrastras su borde. En **Ver** puedes elegir qué se dibuja y poner el fondo oscuro.
+
+Si no encuentras algo, pulsa **Ctrl + K** y escribe lo que quieres hacer.
+
+## Dibujar el modelo
+
+**Barras.** Con **Barra**, cada clic pone un punto y la siguiente barra sale del último. Termina con **Esc**. Los puntos caen en la cuadrícula, y su paso se cambia abajo, en **Cuadrícula**. Si haces clic en mitad de una barra, se crea ahí un nudo y queda unida.
+
+Dos barras que se cruzan sin nudo en el cruce **no están unidas**. Para unirlas, haz clic en el cruce al dibujar la segunda.
+
+**Seleccionar.** Clic en un nudo o en una barra. Con **Mayús** añades más. Si arrastras desde un sitio vacío, haces un recuadro. También puedes arrastrar un nudo para moverlo, o escribir sus coordenadas en Propiedades.
+
+**Apoyos.** Elige uno de los habituales o marca tú qué coacciona: X, Y y giro en 2D; los tres movimientos y los tres giros en 3D. En Propiedades se puede inclinar.
+
+**Rótulas.** Clic en un nudo para articular todas las barras que llegan a él. Para soltar solo una, selecciona la barra y marca **Rótula en A** o **en B**.
+
+**Secciones.** En **Secciones** añades perfiles IPE, HEA y HEB, rectángulos, tubos, cajones o una con tus propios valores. Para cambiar la de una barra, selecciónala y elige otra en Propiedades. Si seleccionas varias, cambian todas.
+
+**Replicar.** Selecciona unas barras y pulsa **Replicar** para copiarlas con sus apoyos y cargas.
+
+**Desde un plano.** En **Archivo > Importar DXF** se leen líneas y polilíneas, hasta 300. Los arcos y los textos se dejan fuera.
+
+## Trabajar en 3D
+
+Empieza con **Nuevo**, en el espacio (3D), o convierte un modelo plano con **Pasar a 3D**.
+
+![Un edificio en 3D con las tensiones en color](img/es-tensiones.webp)
+
+- **Girar:** arrastra con el botón derecho. **Desplazar:** con el botón central. **Acercar:** con la rueda. En el móvil, un dedo gira y dos acercan y desplazan.
+- **Cubo:** pulsa una cara para ver el modelo de frente, desde arriba o de lado. La casa vuelve a la vista en perspectiva.
+- **Plano de trabajo:** al dibujar, los puntos caen en este plano. Elige XY, XZ o YZ y su posición. Con **−** y **+** saltas de un nivel al siguiente.
+- **Del plano al espacio:** dibuja un pórtico, selecciónalo todo con **Ctrl + A** y pulsa **Replicar**. Con una separación en Z y **Unir cada nudo con su copia** se crean también las vigas transversales.
+- **Giro de la sección:** en Propiedades de la barra, para tumbar un perfil.
+- **Barras o líneas:** el último botón junto al cubo cambia entre perfiles en volumen y líneas.
+
+En barras horizontales, el canto de la sección queda en vertical.
+
+## Cargas y combinaciones
+
+**Poner cargas.** Elige **Fuerza**, **Repartida** o **Momento**, escribe el valor y haz clic. Una fuerza va en un nudo o en cualquier punto de una barra. Van a la hipótesis que esté elegida.
+
+**Afinar.** Selecciona la barra y cambia en Propiedades el valor en cada extremo, la dirección o la posición. Ahí también está **Temperatura**: el cambio medio y la diferencia entre la cara de abajo y la de arriba.
+
+**Muelles y asientos.** Están en Propiedades del nudo. El muelle va en las direcciones libres, y el asiento, en las coaccionadas.
+
+**Hipótesis.** Separa las cargas por su origen: permanente, uso, viento. En **Hipótesis**, escribe 1 en **Peso propio** en la que deba llevarlo.
+
+**Combinaciones.** Suma las hipótesis con los coeficientes que pongas. El programa no aplica ninguna norma: los eliges tú. Con dos o más combinaciones aparece la **Envolvente**, con el máximo y el mínimo en cada punto.
+
+Arriba, en **Resultados de**, eliges qué hipótesis o combinación estás viendo.
+
+## Análisis
+
+Pulsa **Ejecutar** o **F5**. Si cambias algo que afecta al cálculo, los resultados se retiran hasta que vuelvas a ejecutar. Con **Instantáneo** se calcula solo a cada cambio.
+
+- **Cortante (Timoshenko):** cuenta la deformación por cortante. Viene activado y se nota en barras cortas y de mucho canto.
+- **Inextensible:** desprecia el alargamiento de las barras que flectan, como en muchos ejercicios a mano.
+- **Segundo orden (P-Delta):** plantea el equilibrio en la estructura ya deformada.
+
+### Segundo orden
+
+Úsalo cuando la estructura sea esbelta o esté muy comprimida. Una buena pista es **Pandeo**: si el factor es menor que 10, conviene activarlo.
+
+- **Desplome, 1 / …** inclina toda la estructura en la dirección que elijas. Con 200, un pilar de 4 m se desploma 2 cm.
+- **Curvatura, 1 / …** arquea las barras comprimidas.
+- Con 0 no hay imperfección.
+
+El registro dice cuánto crecen los momentos respecto al primer orden. Si aparece **Pandea con estas cargas**, la estructura no las aguanta: rigidízala o baja las cargas. En segundo orden las hipótesis no se pueden sumar, así que mira siempre las combinaciones.
+
+### Si es un mecanismo
+
+Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pulsa **Ver cómo se mueve** y verás por dónde se escapa.
+
+## Resultados
+
+**Diagramas.** Axil, cortante, flector, torsor y deformada. En 3D hay cortante y flector en las dos direcciones de la sección. Debajo del dibujo están el máximo y el mínimo, y en qué barra.
+
+**Tensiones.** σ = N/A ± M·y/I en cada punto, en color sobre la barra. En 3D, azul es tracción y rojo, compresión. En 2D se ve el mayor valor, sin signo.
+
+**Línea de influencia.** Elige una reacción, un esfuerzo o un movimiento, y dónde. La curva dice cuánto vale cuando una carga de 1 kN está en cada punto del camino.
+
+**Tren de cargas.** El vehículo recorre las barras horizontales, o las que marques con **Camino del tren**. **Mover** lo pone en marcha y **Peor posición** busca el máximo. **Crear hipótesis** guarda esa posición como cargas normales. En **Editar** puedes escribir tus propios ejes.
+
+![Un tren cruza un viaducto](img/es-tren.webp)
+
+**Pandeo.** El factor por el que habría que multiplicar las cargas para que pandee, y la forma en que lo haría.
+
+**Vibración.** Frecuencias propias y sus formas. En **Masa** eliges si cuentan solo las barras o también las cargas de una hipótesis.
+
+**Tablas.** Pulsa una fila y se selecciona su barra o su nudo. **Copiar** la lleva a una hoja de cálculo y **CSV** la guarda.
+
+## Hormigón
+
+![Ventana de la sección de hormigón](img/es-hormigon.webp)
+
+**Crear una sección.** En **Hormigón > Nueva sección**, elige si va en masa, armada o pretensada, y la forma. Escribe los materiales con sus coeficientes y las filas de barras. El dibujo cambia mientras escribes, y puedes arrastrar las filas de barras y los bordes. Al aceptar, la sección queda en la lista para dársela a las barras.
+
+**Leer los resultados.** En **Esfuerzos** eliges una barra ya calculada o escribes los tuyos.
+
+| Pestaña | Qué da |
+| --- | --- |
+| Resistencia | Diagrama N–M, aprovechamiento, armadura necesaria y cortante |
+| Servicio | Si está fisurada y las tensiones. Usa esfuerzos sin mayorar |
+| Momento-curvatura | Fisuración, plastificación y rotura |
+| Pilar esbelto | Esbeltez, su límite y el momento de primer orden que admite |
+| Propiedades | Área, inercias, cuantía y peso |
+
+**Aprovechamiento** es lo que se pide entre lo que resiste. Por encima de 1, no cumple.
+
+**Comprobar toda la estructura.** Pulsa **Comprobar** y cada barra sale en color según su aprovechamiento. Con la envolvente se comprueban todas las combinaciones. **Tabla** da el detalle.
+
+**Pilares esbeltos.** Si una barra pasa de la esbeltez límite, el programa avisa. Tienes dos caminos: calcular en segundo orden, o usar la pestaña **Pilar esbelto** con su longitud de pandeo. No uses los dos a la vez, porque contarías el efecto dos veces.
+
+**Pretensado.** Escribe la tensión de los tendones **después de las pérdidas**: el programa no las calcula. Al aceptar se crea la hipótesis **Pretensado (P)**. El trazado se da en Propiedades de cada barra: cuánto suben los tendones en los extremos y en el centro. En los diagramas se ven solo los esfuerzos hiperestáticos del pretensado; la comprobación cuenta también los isostáticos.
+
+## Resolución y memoria
+
+**Resolución** desarrolla el cálculo a mano por el método de las fuerzas con trabajos virtuales: estructura isostática, un diagrama por incógnita, coeficientes δ, ecuaciones y leyes de esfuerzos. Puedes elegir qué enlaces se sueltan y ver que el resultado no cambia. Es de primer orden y para una hipótesis o una combinación, no para la envolvente.
+
+**Memoria de cálculo** (**Ctrl + P**) reúne datos, secciones, cargas, combinaciones, reacciones, diagramas, tablas y comprobación del hormigón. Pulsa **Imprimir** y elige «Guardar como PDF» si la quieres en un archivo.
+
+![Memoria de cálculo](img/es-memoria.webp)
+
+## Guardar y compartir
+
+- **Guardar** (**Ctrl + S**) descarga un archivo `.tsuriai.json`. **Abrir** (**Ctrl + O**) lo recupera.
+- El último modelo se queda en tu navegador y sigue ahí al volver. No cuentes solo con eso: si borras los datos del navegador, se pierde.
+- **Copiar enlace** da una dirección que lleva dentro el modelo entero. Quien la abra lo verá igual. Si el modelo es muy grande, usa **Guardar**.
+
+## Unidades y signos
+
+Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las barras de armado, en milímetros.
+
+- **Axil:** positivo si tracciona.
+- **Flector:** se dibuja siempre en el lado traccionado. En 2D es positivo si tracciona la cara de abajo.
+- **Cortante:** es la derivada del flector a lo largo de la barra.
+- **Ejes:** X a la derecha, Y hacia arriba y Z hacia ti.
+- Las barras se nombran por sus nudos: **AB** va de A a B, y su x se mide desde A.
+
+## Teclas
+
+| Tecla | Qué hace |
+| --- | --- |
+| F1 | Abrir o cerrar este manual |
+| F5 | Ejecutar |
+| Ctrl + K | Buscar una orden |
+| Ctrl + P | Memoria de cálculo |
+| B | Dibujar barras |
+| Esc | Volver a seleccionar |
+| F | Encajar el modelo en la ventana |
+| Supr | Borrar la selección |
+| Ctrl + Z, Ctrl + Y | Deshacer y rehacer |
+| Ctrl + A | Seleccionar todo |
+| Ctrl + S, Ctrl + O | Guardar y abrir |
+
+## Si algo no sale
+
+| Qué pasa | Qué hacer |
+| --- | --- |
+| «Sin resultados» | Pulsa **F5**. Al cambiar el modelo, los resultados se retiran |
+| «Sin apoyos» o «Mecanismo» | Faltan apoyos o sobran rótulas. Mira **Ver cómo se mueve** |
+| Dos barras que se cruzan no trabajan juntas | No hay nudo en el cruce. Borra una y dibújala en dos tramos, con un clic en el cruce |
+| No deja poner un momento en un nudo | Es una rótula. Pon el momento en el extremo de una barra |
+| «El plano de trabajo se ve de canto» | Gira la vista o elige otro plano |
+| El tren dice que no hay camino | Marca **Camino del tren** en las barras por las que pasa |
+| El peso no cuenta | Escribe 1 en **Peso propio** en una hipótesis |
+| El 3D sale con líneas | Pulsa el último botón junto al cubo |
+
+¿Un número que no cuadra? Abre una [incidencia en GitHub](https://github.com/Tsubakikamado/tsuriai/issues) y pega el enlace de tu modelo.
+
+## Lo que no hace
+
+- No hay losas, muros, cables ni barras curvas o de sección variable.
+- El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
+- No aplica ninguna norma por ti. Solo comprueba el hormigón, con las leyes de EN 1992-1-1:2004 y tus coeficientes.
+- En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.

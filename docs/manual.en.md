@@ -1,0 +1,222 @@
+# Tsuriai manual
+
+[Español](manual.es.md)
+
+## Before you start
+
+Tsuriai works out structures of straight bars, in 2D and 3D: beams, frames and trusses. It runs in the browser. There is nothing to install and your model does not leave your computer.
+
+> **For teaching.** It is for learning and for checking exercises. Do not use it to design structures that will be built.
+
+This manual is also inside the program: press **F1**. It opens at the part about the step you are in, and you can keep working with it in view.
+
+## Your first beam
+
+A 6 m beam with 10 kN/m. It takes five minutes and shows you the whole path.
+
+![The beam once it is solved, with its bending moments](img/en-viga.webp)
+
+1. Press **New**, choose **Blank** in the plane (2D) and press OK. The **Bar** tool is already chosen.
+2. Click a point of the grid, move the mouse to the right until it reads **6 m** and click again. Press **Esc** to finish.
+3. Press **Support**. Above the drawing, choose the triangle (**Pin**) and click the left end. Choose the triangle on wheels (**Roller**) and click the right end.
+4. On the left, go to **Loads**. Press **Line load**, leave 10 kN/m downwards and click the bar.
+5. Press **Run** or **F5**.
+
+You should get:
+
+| Result | Value | By hand |
+| --- | --- | --- |
+| Reaction at each support | 30 kN | q·L/2 |
+| Largest moment, at the centre | 45 kN·m | q·L²/8 |
+| Deflection at the centre (IPE 300) | 9.88 mm | 5·q·L⁴/384·E·I, plus a little from shear |
+
+Move the mouse along the bar to read the forces and the deflection at any point. To read the whole calculation, go to **Report** and press **Solution**.
+
+## The window
+
+![Parts of the window](img/en-ventana.webp)
+
+- **Steps**, on the left: Model, Loads, Analysis, Results, Concrete and Report. Each one shows its tools at the top. Go back and forth as you like.
+- **Coloured dot on Analysis**: orange, it has to be run; green, solved; red, the structure cannot be solved.
+- **Options bar**, under the tools: what the tool in your hand is about to place, such as the value of a load.
+- **Model**: load cases, combinations and sections. Press a section to select all its bars.
+- **Two drawing windows**: each one shows what you choose in its header. The one with the blue line is active, and it is the one that changes when you press a result. The square button enlarges it and the camera saves a picture.
+- **Properties**, on the right: the data of whatever is selected.
+- **Tables**, at the bottom: the results in numbers. The first tab, **Output**, is the log of each run.
+
+Drag the edge of a panel to change its size. In **View** you can choose what is drawn, and a dark background.
+
+If you cannot find something, press **Ctrl + K** and type what you want to do.
+
+## Drawing the model
+
+**Bars.** With **Bar**, each click places a point and the next bar starts from the last one. Finish with **Esc**. Points fall on the grid, and you change its spacing at the bottom, in **Grid**. If you click in the middle of a bar, a joint is made there and the bars are connected.
+
+Two bars that cross without a joint at the crossing **are not connected**. To connect them, click the crossing while you draw the second one.
+
+**Selecting.** Click a joint or a bar. Hold **Shift** to add more. Drag from an empty place to draw a box. You can also drag a joint to move it, or type its coordinates in Properties.
+
+**Supports.** Choose one of the usual ones, or tick what it holds: X, Y and rotation in 2D; the three movements and the three rotations in 3D. You can slope it in Properties.
+
+**Hinges.** Click a joint to hinge every bar that meets there. To release only one, select the bar and tick **Hinge at A** or **at B**.
+
+**Sections.** In **Sections** you add IPE, HEA and HEB profiles, rectangles, tubes, boxes or one with your own values. To change the section of a bar, select it and choose another in Properties. If you select several, they all change.
+
+**Replicate.** Select some bars and press **Replicate** to copy them with their supports and loads.
+
+**From a drawing.** **File > Import DXF** reads lines and polylines, up to 300. Arcs and text are left out.
+
+## Working in 3D
+
+Start with **New**, in space (3D), or turn a flat model with **Change to 3D**.
+
+![A 3D building with its stresses in colour](img/en-tensiones.webp)
+
+- **Turn:** drag with the right button. **Move:** with the middle button. **Zoom:** with the wheel. On a phone, one finger turns, and two zoom and move.
+- **Cube:** press a face to see the model from the front, from above or from the side. The house goes back to the 3D view.
+- **Work plane:** when you draw, points fall on this plane. Choose XY, XZ or YZ and its position. **−** and **+** jump from one level to the next.
+- **From the plane into space:** draw a frame, select it all with **Ctrl + A** and press **Replicate**. With a spacing in Z and **Join each joint to its copy**, the cross beams are made too.
+- **Section angle:** in the properties of the bar, to lay a profile on its side.
+- **Solids or lines:** the last button next to the cube changes between solid sections and lines.
+
+In level bars, the depth of the section is vertical.
+
+## Loads and combinations
+
+**Placing loads.** Choose **Force**, **Line load** or **Moment**, type the value and click. A force goes on a joint or on any point of a bar. They go into the load case that is chosen.
+
+**Fine tuning.** Select the bar and change the value at each end, the direction or the position in Properties. **Temperature** is there too: the mean change, and the difference between the bottom and the top face.
+
+**Springs and settlements.** They are in the properties of the joint. Springs go in the free directions, and settlements in the held ones.
+
+**Load cases.** Keep loads apart by where they come from: dead, live, wind. In **Load cases**, type 1 in **Self-weight** for the one that should include it.
+
+**Combinations.** They add the load cases with the factors you enter. The program applies no code: you choose them. With two or more combinations you get the **Envelope**, with the largest and smallest value at each point.
+
+At the top, **Results for** chooses the load case or combination you are looking at.
+
+## Analysis
+
+Press **Run** or **F5**. If you change something that affects the calculation, the results are put away until you run it again. With **Instant** it is worked out at every change.
+
+- **Shear (Timoshenko):** counts shear deformation. It is on from the start and matters in short, deep bars.
+- **Inextensible:** ignores the stretching of bars that bend, as many exercises by hand do.
+- **Second order (P-Delta):** writes equilibrium on the structure once it has moved.
+
+### Second order
+
+Use it when the structure is slender or heavily compressed. **Buckling** gives you a good hint: if the factor is below 10, turn it on.
+
+- **Out of plumb, 1 / …** leans the whole structure in the direction you choose. With 200, a 4 m column leans 2 cm.
+- **Bow, 1 / …** curves the compressed bars.
+- With 0 there is no imperfection.
+
+The log says how much the moments grow compared with first order. If you read **It buckles under these loads**, the structure cannot carry them: make it stiffer or lower the loads. In second order load cases cannot be added up, so always look at the combinations.
+
+### If it is a mechanism
+
+It lacks supports or has too many hinges. In Properties, with nothing selected, press **See how it moves** and you will see where it gives way.
+
+## Results
+
+**Diagrams.** Axial force, shear, moment, torsion and deflection. In 3D there is shear and moment in both directions of the section. Under the drawing you have the largest and smallest values, and the bar where they are.
+
+**Stress.** σ = N/A ± M·y/I at each point, in colour on the bar. In 3D, blue is tension and red is compression. In 2D you see the largest value, without a sign.
+
+**Influence line.** Choose a reaction, an internal force or a movement, and where. The curve gives its value when a load of 1 kN stands at each point of the road.
+
+**Moving train.** The vehicle runs along the level bars, or along the ones you tick with **Train road**. **Move** starts it and **Worst position** finds the largest value. **Make a load case** keeps that position as ordinary loads. In **Edit** you can type your own axles.
+
+![A train crosses a viaduct](img/en-tren.webp)
+
+**Buckling.** The factor that would have to multiply the loads for the structure to buckle, and the shape it would take.
+
+**Vibration.** Natural frequencies and their shapes. In **Mass** you choose whether only the bars count, or the loads of a load case too.
+
+**Tables.** Press a row to select its bar or joint. **Copy** takes it to a spreadsheet and **CSV** saves it.
+
+## Concrete
+
+![Concrete section window](img/en-hormigon.webp)
+
+**Making a section.** In **Concrete > New section**, choose plain, reinforced or prestressed, and the shape. Enter the materials with their factors, and the rows of bars. The drawing changes as you type, and you can drag the rows of bars and the edges. Press OK and the section is in the list, ready to be given to the bars.
+
+**Reading the results.** In **Forces** you choose a bar that is already solved, or type your own.
+
+| Tab | What it gives |
+| --- | --- |
+| Strength | N–M diagram, use, steel needed and shear |
+| Service | Whether it is cracked, and the stresses. Use forces without load factors |
+| Moment–curvature | Cracking, yield and failure |
+| Slender column | Slenderness, its limit and the first-order moment it admits |
+| Properties | Area, inertias, steel ratio and weight |
+
+**Use** is what is asked divided by what it resists. Above 1, it fails.
+
+**Checking the whole structure.** Press **Check** and each bar is coloured by its use. With the envelope, every combination is checked. **Table** gives the detail.
+
+**Slender columns.** If a bar passes the slenderness limit, the program tells you. You have two ways: work in second order, or use the **Slender column** tab with its buckling length. Do not use both at once, because you would count the effect twice.
+
+**Prestress.** Enter the stress of the tendons **after losses**: the program does not work them out. When you press OK, the load case **Prestress (P)** is made. The path is set in the properties of each bar: how far the tendons rise at the ends and in the middle. The diagrams show only the prestress forces that come from the restraints; the check also counts the rest.
+
+## Solution and report
+
+**Solution** writes out the calculation by hand with the force method and virtual work: the released structure, a diagram for each unknown, δ coefficients, equations and internal forces. You can choose which restraints are released and see that the result stays the same. It is first order, for one load case or combination, not for the envelope.
+
+**Calculation report** (**Ctrl + P**) brings together data, sections, loads, combinations, reactions, diagrams, tables and the concrete check. Press **Print** and choose “Save as PDF” if you want a file.
+
+![Calculation report](img/en-memoria.webp)
+
+## Saving and sharing
+
+- **Save** (**Ctrl + S**) downloads a `.tsuriai.json` file. **Open** (**Ctrl + O**) brings it back.
+- The last model stays in your browser and is there when you return. Do not rely on that alone: if you clear the browser's data, it is lost.
+- **Copy link** gives an address that holds the whole model. Whoever opens it sees the same. If the model is very large, use **Save**.
+
+## Units and signs
+
+Everything is in metres, kN and °C; sections, in centimetres; profiles and reinforcing bars, in millimetres.
+
+- **Axial force:** positive in tension.
+- **Moment:** always drawn on the tension side. In 2D it is positive when the bottom face is in tension.
+- **Shear:** the derivative of the moment along the bar.
+- **Axes:** X to the right, Y up and Z towards you.
+- Bars are named by their joints: **AB** goes from A to B, and its x is measured from A.
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| F1 | Open or close this manual |
+| F5 | Run |
+| Ctrl + K | Find a command |
+| Ctrl + P | Calculation report |
+| B | Draw bars |
+| Esc | Back to selecting |
+| F | Fit the model in the window |
+| Delete | Delete the selection |
+| Ctrl + Z, Ctrl + Y | Undo and redo |
+| Ctrl + A | Select all |
+| Ctrl + S, Ctrl + O | Save and open |
+
+## If something goes wrong
+
+| What happens | What to do |
+| --- | --- |
+| “No results” | Press **F5**. Changing the model puts the results away |
+| “No supports” or “Mechanism” | It lacks supports or has too many hinges. Try **See how it moves** |
+| Two crossing bars do not work together | There is no joint at the crossing. Delete one and draw it in two parts, with a click at the crossing |
+| You cannot put a moment on a joint | It is a hinge. Put the moment at the end of a bar |
+| “The work plane is seen edge-on” | Turn the view or choose another plane |
+| The train says there is no road | Tick **Train road** on the bars it runs along |
+| The weight is not counted | Type 1 in **Self-weight** in a load case |
+| 3D shows lines only | Press the last button next to the cube |
+
+A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakikamado/tsuriai/issues) and paste the link to your model.
+
+## What it does not do
+
+- There are no slabs, walls, cables, curved bars or bars of varying section.
+- The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
+- It applies no code for you. Only concrete is checked, with the laws of EN 1992-1-1:2004 and your factors.
+- In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.

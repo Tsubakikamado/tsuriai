@@ -6,6 +6,8 @@
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
+**Manual:** [English](docs/manual.en.md), [español](docs/manual.es.md). It is also in the program: press F1.
+
 Nothing to install and nothing is sent anywhere. It also works offline: download `index.html` and double-click it. English and Spanish.
 
 > [!WARNING]
@@ -106,6 +108,7 @@ node --test
 | `src/solid.js` | the solid bars under the drawing, with WebGL and no libraries |
 | `src/concreteview.js` | the drawings of the concrete section window |
 | `src/solution.js` | the written solution |
+| `docs/manual.*.md` | the manual, for GitHub and for the program |
 | `src/app.js`, `src/words.js`, `src/icons.js` | the page, its texts and its icons |
 
 Found a wrong number? Open an issue with the link to the structure. That is the most useful report there is.
