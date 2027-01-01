@@ -160,6 +160,12 @@ Pulsa **Ejecutar** o **F5**. Si cambias algo que afecta al cálculo, los resulta
 - **Inextensible:** desprecia el alargamiento de las barras que flectan, como en muchos ejercicios a mano.
 - **Segundo orden (P-Delta):** plantea el equilibrio en la estructura ya deformada.
 
+### Revisar el modelo
+
+**Resultados > Revisar el modelo** busca los errores de dibujo más corrientes: nudos que casi se tocan, barras repetidas, que se cruzan o que pasan por un nudo sin unirse, y nudos sueltos. **Ver** los selecciona y **Corregir** los arregla; se puede deshacer. También avisa de hipótesis sin cargas, del peso propio que falta o cuenta dos veces y de las mallas bastas.
+
+Al ejecutar, el registro te avisa si encuentra alguno.
+
 ### Segundo orden
 
 Úsalo cuando la estructura sea esbelta o esté muy comprimida. Una buena pista es **Pandeo**: si el factor es menor que 10, conviene activarlo.
@@ -186,13 +192,13 @@ Le faltan apoyos o le sobran rótulas. En Propiedades, sin nada seleccionado, pu
 
 ![Un tren cruza un viaducto](img/es-tren.webp)
 
-**Pandeo.** El factor por el que habría que multiplicar las cargas para que pandee, y la forma en que lo haría.
+**Pandeo.** El factor por el que habría que multiplicar las cargas para que pandee, y la forma en que lo haría. También con losas y muros.
 
 **Losas y muros.** Esta vista pinta sobre cada pieza el resultado que elijas:
 
-- **Flecha**, y **presión en el terreno** si la losa apoya en él.
+- **Flecha**, y **presión en el terreno** si la losa apoya en él. El terreno empuja pero no tira: donde sale 0, la losa se ha levantado.
 - **Momentos m₁, m₂ y m₁₂**, en kN·m por metro. En una losa, m₁ flecta en la dirección X y m₂ en la Z. En un muro, m₁ es horizontal y m₂ vertical. Son positivos si traccionan la cara inferior.
-- **Cortantes v₁ y v₂**, y los esfuerzos en su plano **n₁, n₂ y n₁₂**, en kN por metro. En un muro, n₂ es la carga que baja.
+- **Cortantes v₁ y v₂**, su **aprovechamiento** si has escrito los datos de la comprobación, y los esfuerzos en su plano **n₁, n₂ y n₁₂**, en kN por metro. En un muro, n₂ es la carga que baja.
 - **Para armar:** el momento que tiene que resistir la armadura de cada cara y dirección, con el torsor incluido. Si escribes fcd, fyd y la distancia a la cara en los tipos, también los cm² por metro, solo a flexión.
 
 En **En** eliges si se pintan todos, solo las losas, solo los muros o lo seleccionado. Deja el ratón encima y verás todos los valores de ese punto.
@@ -279,17 +285,21 @@ En **Definir > Uniones de acero** hay dos tipos: la **chapa frontal**, que une u
 - La ventana dice cuánto resiste cada fila de tornillos y qué la limita.
 - La tabla **Uniones** da el momento y el cortante que resiste cada extremo, su rigidez inicial y si es rígida, semirrígida o articulada.
 
-### Punzonamiento
+### Cortante y punzonamiento de losas
 
 ![Los perímetros de punzonamiento de cada pilar, en color](img/es-punzonamiento.webp)
 
-Comprueba los pilares que sostienen una losa sin vigas ni muros. En **Punzonamiento** escribes γc, el hormigón, la distancia de las barras a la cara y la armadura que hay junto al pilar en cada dirección. También eliges cómo contar los momentos: con los del cálculo o con los valores fijos de la norma.
+Comprueba los pilares que sostienen una losa sin vigas ni muros. En **Definir > Cortante y punzonamiento** escribes γc, el hormigón, la distancia de las barras a la cara y la armadura que hay junto al pilar en cada dirección. También eliges cómo contar los momentos: con los del cálculo o con los valores fijos de la norma.
 
 La vista **Comprobación** pinta el perímetro de cada pilar sobre su losa, descontando bordes y huecos. En la tabla **Punzonamiento** está el detalle:
 
 - **Cumple:** la losa resiste sola.
 - **Necesita armadura:** la que sale en Asw/sr, repartida hasta el perímetro exterior de la tabla.
 - **Falta canto:** ni con armadura. Pon más espesor o un pilar mayor.
+
+En una losa sobre el terreno, resta la presión del suelo bajo el perímetro y mira también los perímetros más cercanos al pilar.
+
+Con los mismos datos comprueba el **cortante** sin cercos en toda la losa. Lo ves en la vista **Losas y muros**, en **Aprovechamiento a cortante**, y en la tabla **Cortante en losas**. No mira lo que queda a menos de un canto útil de un apoyo. En el extremo de un muro el cortante se concentra: afina ahí la malla.
 
 ### Cimentación
 
@@ -315,8 +325,9 @@ La vista **Comprobación** colorea cada zapata y la tabla **Zapatas** da la pres
 - El último modelo se queda en tu navegador y sigue ahí al volver. No cuentes solo con eso: si borras los datos del navegador, se pierde.
 - **Copiar enlace** da una dirección que lleva dentro el modelo entero. Quien la abra lo verá igual. Si el modelo es muy grande, usa **Guardar**.
 
-### Intercambio con programas BIM
+### Intercambio con otros programas
 
+- **Archivo > Exportar a OpenSees (Python)** escribe un programa de Python que calcula la misma estructura con OpenSees y dice cuánto se aparta de Tsuriai. Para usarlo: `pip install openseespy` y ejecuta el archivo. Sirve también para seguir allí con lo que aquí no hay.
 - **Archivo > Exportar IFC (BIM)** guarda la estructura en IFC4: vigas, pilares, losas, muros y zapatas, cada uno con su sección, su material y su planta. Lo abren Revit, ArchiCAD, Tekla o los visores de IFC.
 - **Archivo > Importar IFC (BIM)** lee las vigas, los pilares, las losas y los muros de un archivo IFC2x3 o IFC4. Como en un modelo BIM las vigas acaban en la cara del pilar, las lleva hasta su eje.
 
@@ -356,7 +367,7 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 | --- | --- |
 | «Sin resultados» | Pulsa **F5**. Al cambiar el modelo, los resultados se retiran |
 | «Sin apoyos» o «Mecanismo» | Faltan apoyos o sobran rótulas. Mira **Ver cómo se mueve** |
-| Dos barras que se cruzan no trabajan juntas | No hay nudo en el cruce. Borra una y dibújala en dos tramos, con un clic en el cruce |
+| Dos barras que se cruzan no trabajan juntas | No hay nudo en el cruce. Ponlo con **Resultados > Revisar el modelo** |
 | No deja poner un momento en un nudo | Es una rótula. Pon el momento en el extremo de una barra |
 | «El plano de trabajo se ve de canto» | Gira la vista o elige otro plano |
 | El tren dice que no hay camino | Marca **Camino del tren** en las barras por las que pasa |
@@ -368,7 +379,8 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 ## Lo que no hace
 
 - No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
-- Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. El terreno también tira. Las losas se comprueban a punzonamiento en los pilares, pero no a cortante ni en los extremos de los muros.
+- Con losas o muros no hay tren ni resolución a mano. El pandeo y el segundo orden sí los cuentan. El punzonamiento solo se comprueba en los pilares, no en los extremos de los muros.
+- En estructuras en 3D de más de 40 nudos, los modos de vibración llevan los pesos a los nudos y al centro de cada barra.
 - En sismo no hay componente vertical. Con acelerograma, la estructura sigue siendo elástica: no hay rótulas plásticas ni amortiguadores (para plastificar está el pushover), y cada sismo mueve el suelo en una sola dirección.
 - Con barras sobre el terreno no hay pandeo, tren, pushover ni resolución a mano. En sismo, sus esfuerzos se dan solo en los extremos de cada barra: divídela si es larga. No se calculan los asientos de las zapatas.
 - El pushover no vale con losas ni muros, y empuja en una sola dirección cada vez.

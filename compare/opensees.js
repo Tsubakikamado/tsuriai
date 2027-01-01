@@ -1,0 +1,3 @@
+// Writes every example as a script for OpenSees: node compare/opensees.js folder; then run each one with Python and openseespy.
+const fs = require('node:fs'), path = require('node:path'), { Edit } = require('../src/edit.js'), { Ties } = require('../src/ties.js'), { OpenSees } = require('../src/opensees.js'), to = process.argv[2] || '.';
+fs.mkdirSync(to, { recursive: true }); for (const [name, f] of Object.entries(Edit.EXAMPLES)) { const s = f(), key = s.combos.length ? 'k0' : 'c0', r = Ties.solve(Edit.loaded(s, key), Edit.options(s)); if (!r.bars || s.bars.some((b) => b.soil)) continue; fs.writeFileSync(path.join(to, `${name}.py`), OpenSees.write(r, { title: name, load: key })); }

@@ -160,6 +160,12 @@ Press **Run** or **F5**. If you change something that affects the calculation, t
 - **Inextensible:** ignores the stretching of bars that bend, as many exercises by hand do.
 - **Second order (P-Delta):** writes equilibrium on the structure once it has moved.
 
+### Reviewing the model
+
+**Results > Review the model** looks for the usual drawing mistakes: joints that almost touch, bars drawn twice, bars that cross or pass over a joint without being joined, and loose joints. **See** selects them and **Put right** mends them; you can undo it. It also warns about load cases without loads, a self-weight that is missing or counts twice, and coarse meshes.
+
+When you run, the log tells you if it finds any.
+
 ### Second order
 
 Use it when the structure is slender or heavily compressed. **Buckling** gives you a good hint: if the factor is below 10, turn it on.
@@ -186,13 +192,13 @@ It lacks supports or has too many hinges. In Properties, with nothing selected, 
 
 ![A train crosses a viaduct](img/en-tren.webp)
 
-**Buckling.** The factor that would have to multiply the loads for the structure to buckle, and the shape it would take.
+**Buckling.** The factor that would have to multiply the loads for the structure to buckle, and the shape it would take. Slabs and walls count too.
 
 **Slabs and walls.** This view paints on each piece the result you choose:
 
-- **Deflection**, and **pressure on the ground** if the slab rests on it.
+- **Deflection**, and **pressure on the ground** if the slab rests on it. The ground pushes but does not pull: where it reads 0, the slab has lifted.
 - **Moments m₁, m₂ and m₁₂**, in kN·m per metre. In a slab, m₁ bends along X and m₂ along Z. In a wall, m₁ is level and m₂ upright. They are positive when they stretch the bottom face.
-- **Shears v₁ and v₂**, and the in-plane forces **n₁, n₂ and n₁₂**, in kN per metre. In a wall, n₂ is the load that comes down.
+- **Shears v₁ and v₂**, how much of their strength is **used up** if you typed the data of the check, and the in-plane forces **n₁, n₂ and n₁₂**, in kN per metre. In a wall, n₂ is the load that comes down.
 - **For the steel:** the moment that the bars of each face and direction have to resist, twist included. If you type fcd, fyd and the distance to the face in the types, also the cm² per metre, for bending only.
 
 In **In** you choose whether to paint all of them, only slabs, only walls or the selection. Leave the mouse on one to read every value at that point.
@@ -279,17 +285,21 @@ In **Define > Steel connections** there are two types: the **end plate**, which 
 - The window says how much each row of bolts resists and what limits it.
 - The **Connections** table gives the moment and the shear each end resists, its initial stiffness and whether it is rigid, semi-rigid or pinned.
 
-### Punching
+### Shear and punching of slabs
 
 ![The punching perimeters of each column, in colour](img/en-punzonamiento.webp)
 
-It checks the columns that hold a slab without beams or walls. In **Punching** you type γc, the concrete, the distance from the bars to the face and the steel there is next to the column in each direction. You also choose how to count the moments: those of the analysis or the fixed values of the code.
+It checks the columns that hold a slab without beams or walls. In **Define > Shear and punching** you type γc, the concrete, the distance from the bars to the face and the steel there is next to the column in each direction. You also choose how to count the moments: those of the analysis or the fixed values of the code.
 
 The **Design check** view paints the perimeter of each column on its slab, without the edges and openings. The **Punching** table has the detail:
 
 - **Passes:** the slab holds on its own.
 - **Needs links:** those given in Asw/sr, spread up to the outer perimeter in the table.
 - **Too thin:** not even with links. Make the slab thicker or the column larger.
+
+In a slab on the ground, it takes off the pressure of the soil under the perimeter and also looks at perimeters closer to the column.
+
+With the same data it checks the **shear** without links all over the slab. You see it in the **Slabs and walls** view, under **Shear used up**, and in the **Shear in slabs** table. It leaves out what is closer than one effective depth to a support. At the end of a wall shear gathers: use a finer mesh there.
 
 ### Foundations
 
@@ -315,8 +325,9 @@ The **Design check** view colours each footing, and the **Footings** table gives
 - The last model stays in your browser and is there when you return. Do not rely on that alone: if you clear the browser's data, it is lost.
 - **Copy link** gives an address that holds the whole model. Whoever opens it sees the same. If the model is very large, use **Save**.
 
-### Exchange with BIM programs
+### Working with other programs
 
+- **File > Export to OpenSees (Python)** writes a Python program that solves the same structure with OpenSees and says how far it is from Tsuriai. To use it: `pip install openseespy` and run the file. It is also a way to go on there with what is missing here.
 - **File > Export IFC (BIM)** saves the structure as IFC4: beams, columns, slabs, walls and footings, each with its section, its material and its storey. Revit, ArchiCAD, Tekla and IFC viewers open it.
 - **File > Import IFC (BIM)** reads the beams, columns, slabs and walls of an IFC2x3 or IFC4 file. As in a BIM model the beams end at the face of the column, it takes them to its axis.
 
@@ -356,7 +367,7 @@ Everything is in metres, kN and °C; sections, in centimetres; profiles and rein
 | --- | --- |
 | “No results” | Press **F5**. Changing the model puts the results away |
 | “No supports” or “Mechanism” | It lacks supports or has too many hinges. Try **See how it moves** |
-| Two crossing bars do not work together | There is no joint at the crossing. Delete one and draw it in two parts, with a click at the crossing |
+| Two crossing bars do not work together | There is no joint at the crossing. Add it with **Results > Review the model** |
 | You cannot put a moment on a joint | It is a hinge. Put the moment at the end of a bar |
 | “The work plane is seen edge-on” | Turn the view or choose another plane |
 | The train says there is no road | Tick **Train road** on the bars it runs along |
@@ -368,7 +379,8 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 ## What it does not do
 
 - There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
-- With slabs or walls there is no second order, buckling, train or solution by hand. The ground also pulls. Slabs are checked for punching at the columns, but not for shear or at the ends of walls.
+- With slabs or walls there is no train or solution by hand. Buckling and second order do count them. Punching is checked only at columns, not at the ends of walls.
+- In 3D structures of more than 40 joints, the modes of vibration take the weights to the joints and to the middle of each bar.
 - For earthquakes there is no vertical part. With an accelerogram the structure is still elastic: no plastic hinges or dampers (for yielding there is the pushover), and each earthquake moves the ground in one direction only.
 - With bars on the ground there is no buckling, train, pushover or solution by hand. In earthquakes, their forces are given only at the ends of each bar: divide it if it is long. The settlement of footings is not worked out.
 - The pushover does not work with slabs or walls, and pushes in one direction at a time.

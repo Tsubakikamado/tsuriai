@@ -24,7 +24,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Model** | In the plane or in **space**. Start from a blank sheet, a template (continuous beam, frame, truss, 3D building, lattice tower) or a **DXF** drawing. Turn a flat frame into 3D and copy it in depth. |
 | **3D views** | Bars with the real shape of their section, drawn by the graphics card. Turn the model freely, or click a face of the cube. Draw on any plane. |
 | **Slabs and walls** | Click three or four corners, or fill every bay of a storey at once. Openings, supports along each side, loads per square metre that can grow with depth, and slabs on the ground. Beams, columns and walls are joined wherever they touch, and beams can hang from the slab and work with it as a T. Moments, shears, in-plane forces and deflection in colour, the moments the steel has to resist, and the cm² per metre if you enter the strengths. |
-| **Punching** | EN 1992-1-1:2004, 6.4: the perimeter of every column drawn on its slab, without edges and openings, with the moments of the analysis or the fixed factors. It tells you if the slab holds on its own, how many links it needs, or that it is too thin. |
+| **Shear and punching of slabs** | Shear without links at every point of the slab, in colour. Punching after EN 1992-1-1:2004, 6.4, rafts included: the perimeter of every column drawn on its slab, without edges and openings, with the moments of the analysis or the fixed factors. It tells you if the slab holds on its own, how many links it needs, or that it is too thin. |
 | **Second order** | **P-Delta**, with the exact functions of a bent bar under axial force. Out of plumb and bow of the bars, in the direction you choose. It tells you if the structure buckles under its loads. |
 | **Beam theory** | **Timoshenko** (with shear deformation) or Euler–Bernoulli (without). One click to compare. |
 | **Supports** | Choose what each one holds: every movement and every rotation on its own, or any mix. **Springs** and **settlements**. Hinges anywhere. |
@@ -42,7 +42,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Moving trains** | **Influence lines**, and a train that crosses the bridge while the diagram changes. Finds the worst position and turns it into a load case. |
 | **Rigid floors** | Tick a level and its joints move across as a single body: two shifts and a turn. Solved by both methods, like everything else. |
 | **Earthquakes** | **Response spectrum**, in either direction. Write the numbers of the EN 1998-1 curve or paste your own table, and say how much of each load has mass. It gives the periods, the mass each mode moves, the base shear and the **drift** of each storey, with accidental eccentricity if you want it, and adds up the modes with **CQC** or SRSS. The result joins your combinations with both signs. |
-| **Buckling** | Load factor and shape of the first three modes. |
+| **Buckling** | Load factor and shape of the first three modes, slabs and walls included. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
 | **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. Light or dark drawing background. |
 | **Earthquakes in time** | Open an **accelerogram** (PEER, ESM, K-NET or plain columns) or make an artificial one that follows your spectrum, and watch the building move at real speed, with the graph of any joint or of the base shear. The largest values join your combinations. |
@@ -52,6 +52,8 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Plastic hinges (pushover)** | Some loads stay and others grow until the structure falls: the loads of a load case, or a sideways push with the shape of the main mode. Hinges open anywhere along the bars, in steel and in concrete, with the axial force counted. You get the order of the hinges, the capacity curve, and the movement an earthquake would ask for (N2 method). Plastic collapse exercises come out exact. |
 | **BIM** | Writes the structure as IFC4, with solids, sections, materials and storeys. Reads beams, columns, slabs and walls from IFC2x3 and IFC4 files, such as those of Revit, and takes the beams to the axes of the columns. |
 | **Quantities** | Pieces, length, volume, weight and surface of every section, slab and footing. |
+| **OpenSees** | One click writes the structure as a Python script for OpenSees, with the movements it should give. Run it and it tells you the largest difference: you do not have to take our word for it. |
+| **Model review** | Finds joints that almost touch, bars that cross or pass over a joint without being joined, bars drawn twice, and loads that count twice or not at all. Most are put right with one click. |
 | **Report** | A calculation report ready to print: basis, geometry, sections, loads, combinations, spectra and modes, reactions, diagrams, movements, stress and concrete check. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
@@ -108,6 +110,9 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | The same with a wall, which uses another element in its plane: movements | 0.6 % with elements of 0.5 m, 0.3 % with 0.125 m |
 | Theory of composite sections: a beam that hangs from a slab, as a T | within 2 % with elements of 0.5 m |
 | OpenSees, a slab with hanging beams: movements, reactions and periods | within 0.4 % |
+| Euler: a wall that stands on its own, and a square plate pressed in one direction (buckling); the same wall in second order | within 1 %; the plate, 1.5 % with elements of 1/8 of its side |
+| A strip of slab that lifts from the ground, against the exact beam; the shear of a slab at d from its support | 2 %; the same |
+| OpenSees again, with the script that the program itself writes: 20 examples in 2D and 3D | bars, 6 digits or more; slabs and walls, within 1 % |
 | A published punching example ([The Concrete Centre](https://www.concretecentre.com/), 3.4.10): stresses, strength, links and outer perimeter | within 2 % |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 
@@ -119,7 +124,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part, and with an accelerogram the structure stays elastic. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. With slabs or walls: first order only, no buckling, no trains, no shear check of the slabs, punching only at columns, and a ground that also pulls.
+Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part, and with an accelerogram the structure stays elastic. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling or concentrated loads. In concrete: no torsion check, slender columns only in one plane, no prestress losses, and shear only in the direction of the depth. With slabs or walls: no trains, and punching only at columns.
 
 ## Working on it
 
@@ -140,12 +145,14 @@ node --test
 | `src/punch.js` | punching of slabs on columns after EN 1992-1-1 |
 | `src/moving.js` | influence lines and trains |
 | `src/second.js` | second order |
+| `src/stable.js` | buckling and second order with slabs and walls |
 | `src/modes.js` | buckling and vibration |
 | `src/steel.js` | steel bars after EN 1993-1-1 |
 | `src/ties.js` | bars that only pull |
 | `src/design.js` | the lightest profiles and the steel of beams |
 | `src/joint.js` | bolted steel joints by components |
 | `src/footing.js` | isolated footings |
+| `src/opensees.js`, `src/review.js` | the script for OpenSees, and the review of the drawing |
 | `src/ifc.js` | reads and writes IFC |
 | `src/push.js` | plastic hinges and the capacity curve |
 | `src/quake.js`, `src/record.js` | earthquakes by response spectrum and in time, and accelerograms |
