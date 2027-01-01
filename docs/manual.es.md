@@ -273,6 +273,16 @@ La vista **Comprobación** pinta el perímetro de cada pilar sobre su losa, desc
 - **Necesita armadura:** la que sale en Asw/sr, repartida hasta el perímetro exterior de la tabla.
 - **Falta canto:** ni con armadura. Pon más espesor o un pilar mayor.
 
+### Cimentación
+
+- **Zapatas:** en **Definir > Zapatas** escribes la presión que admite el terreno, el rozamiento y los materiales. Cada apoyo lleva su tipo de zapata, que también se elige en las propiedades del nudo.
+- **Dimensionar** busca la zapata cuadrada más pequeña que cumple con el resultado elegido. **Dimensionar una por cada apoyo** lo hace con todos.
+- **Vigas de cimentación y pilotes:** en las propiedades de la barra, en **Sobre el terreno**, escribe el módulo de balasto y el ancho. El terreno empuja pero no tira, así que la viga puede despegarse. Si la barra es vertical funciona como un pilote con el terreno a los lados.
+
+La vista **Comprobación** colorea cada zapata y la tabla **Zapatas** da la presión, el deslizamiento, el cortante, el punzonamiento y la armadura en cada dirección. La tabla **Terreno** da la presión y el asiento de las vigas flotantes.
+
+![Un edificio con sus zapatas, coloreadas por su aprovechamiento](img/es-zapatas.webp)
+
 ## Resolución y memoria
 
 **Resolución** desarrolla el cálculo a mano por el método de las fuerzas con trabajos virtuales: estructura isostática, un diagrama por incógnita, coeficientes δ, ecuaciones y leyes de esfuerzos. Puedes elegir qué enlaces se sueltan y ver que el resultado no cambia. Es de primer orden y para una hipótesis o una combinación, no para la envolvente.
@@ -333,6 +343,7 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 - No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
 - Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. El terreno también tira. Las losas se comprueban a punzonamiento en los pilares, pero no a cortante ni en los extremos de los muros.
 - En sismo no hay componente vertical. Con acelerograma, la estructura sigue siendo elástica: no hay rótulas plásticas ni amortiguadores (para plastificar está el pushover), y cada sismo mueve el suelo en una sola dirección.
+- Con barras sobre el terreno no hay pandeo, tren, pushover ni resolución a mano. En sismo, sus esfuerzos se dan solo en los extremos de cada barra: divídela si es larga. No se calculan los asientos de las zapatas.
 - El pushover no vale con losas ni muros, y empuja en una sola dirección cada vez.
 - Fuera del pushover, el material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.

@@ -61,7 +61,7 @@
         else { const f = l.dir === 'snow' ? Math.hypot(x[0], x[2]) : 1, [u1, v1, w1] = own(way[l.dir], l.q1 * f), [u2, v2, w2] = own(way[l.dir], l.q2 * f); lines.push({ u1, u2, v1, v2, w1, w2 }); }
       }
       const EA = b.E * b.A * 1e2, onlyPulls = hinge[0] && hinge[1], G = b.G || b.E / 2.6; // GPa·cm² → kN, GPa·cm⁴ → kN·m²
-      return { i, ...(b.only ? { only: true } : {}), ...(b.drop ? { drop: b.drop, ...(b.ring ? { ring: b.ring } : {}) } : {}), a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
+      const up3 = Math.abs(x[1]), bed = b.ground > 0 ? { ground: b.ground, ...(three && up3 > 0.5 ? { ground2: b.ground } : {}), ...(!three && up3 > 0.5 ? { ground2: b.ground } : {}) } : {}; return { i, ...bed, ...(b.only ? { only: true } : {}), ...(b.drop ? { drop: b.drop, ...(b.ring ? { ring: b.ring } : {}) } : {}), a: b.a, b: b.b, L, c: x[0], s: x[1], ex: x, ey: y, ez: z, hinge, lines, points, turns, e0, k0, g0: slope && shear && b.As ? slope.map((v) => v / (G * b.As * 1e2)) : 0, E: b.E * 1e3, h: b.h || 0, wide: b.wide || 0, EI: b.E * b.I * 1e-2, EI2: three ? b.E * (b.I2 || b.I) * 1e-2 : Infinity, GJ: three ? G * (b.J || b.I * 1e-3) * 1e-2 : Infinity, GA: shear && b.As ? G * b.As * 1e2 : Infinity, GA2: shear && b.As2 ? G * b.As2 * 1e2 : Infinity, EA: stiffAxis && !onlyPulls ? EA * 1e5 : EA, EAreal: EA, onlyPulls };
     });
     for (const n of nodes) n.turns = n.rigid || comps.some((c, k) => c > 2 && (n.hold[k] || n.spring[k] > 0 || n.load[k])); // a joint where every bar is hinged has no rotation of its own
     return { nodes, bars, three, comps, nc, keys: three ? KEYS3 : KEYS2, floors: (s.floors || []).map((y) => floor(nodes, y, three)).filter(Boolean) };
@@ -183,8 +183,9 @@
     const s = held(L, lean(EI, b.GA, L), b.lines, b.points, b.turns, 'v1', 'v2', 'v', 'm'); f[1] = s[0]; f[5] = s[1]; f[7] = s[2]; f[11] = s[3]; if (b.e0) { f[0] += EAreal * b.e0; f[6] -= EAreal * b.e0; } if (b.k0) { const flat = area(b.k0, 0, L) / L, tilt = 12 * (area(pmul(b.k0, [-L / 2, 1]), 0, L) + (b.g0 ? area(b.g0, 0, L) : 0)) / L ** 3 / (1 + lean(EI, b.GA, L)); f[1] -= EI * tilt; f[5] += EI * (flat - tilt * L / 2); f[7] += EI * tilt; f[11] -= EI * (flat + tilt * L / 2); } // only the even and the leaning part of a curvature push on ends that cannot move
     if (three) { const w = held(L, lean(b.EI2, b.GA2, L), b.lines, b.points, b.turns, 'w1', 'w2', 'w', 'm2'); f[2] = w[0]; f[4] = -w[1]; f[8] = w[2]; f[10] = -w[3]; for (const t of b.turns) { f[3] -= t.t * (L - t.x) / L; f[9] -= t.t * t.x / L; } } return f;
   }
+  const hooks = {}; // ground: stiffness of a bar on elastic ground, set by second.js
   function element(b, three) {
-    const { L, EI, EA } = b, k = Array.from({ length: 12 }, () => new Float64Array(12)), pair = (i, j, v) => { k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v; }; pair(0, 6, EA / L);
+    if (b.ground && hooks.ground) return hooks.ground(b, three); const { L, EI, EA } = b, k = Array.from({ length: 12 }, () => new Float64Array(12)), pair = (i, j, v) => { k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v; }; pair(0, 6, EA / L);
     const bend = (E, f, v, r, z) => { const g = E / (1 + f), a = 12 * g / L ** 3, c = 6 * g / L ** 2 * z, n = (4 + f) * g / L, o = (2 - f) * g / L, w = v + 6, q = r + 6; const add = (i, j, x) => { k[i][j] += x; if (i !== j) k[j][i] += x; }; add(v, v, a); add(w, w, a); add(v, w, -a); add(v, r, c); add(v, q, c); add(w, r, -c); add(w, q, -c); add(r, r, n); add(q, q, n); add(r, q, o); };
     bend(EI, lean(EI, b.GA, L), 1, 5, 1); if (three) { bend(b.EI2, lean(b.EI2, b.GA2, L), 2, 4, -1); pair(3, 9, b.GJ / L); } return k;
   }
@@ -256,5 +257,5 @@
       const out = []; for (const x of [...xs].sort((a, b) => a - b)) { let hi = -Infinity, lo = Infinity; for (const r of list) for (const p of r.bars[i]) if (x >= p.from - 1e-12 && x <= p.to + 1e-12) { const v = pval(p[key], x); hi = Math.max(hi, v); lo = Math.min(lo, v); } out.push({ x, hi, lo }); } return out; });
   }
 
-  root.Core = { tiedIn, element, fixedEnds, padd, pint, shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
+  root.Core = { hooks, tiedIn, element, fixedEnds, padd, pint, shape, stress, frame, withEnds, factor, analyse, prepare, forces, stiffness, peaks, envelope, unitLoad, resting, pval, zeros, nameOf, axes, SUPPORTS };
 })(typeof module === 'object' && module.exports ? module.exports : window);

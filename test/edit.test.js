@@ -3,7 +3,7 @@ const { Core } = require('../src/core.js'), { Edit } = require('../src/edit.js')
 const solve = (s, key = 'c0') => Core.analyse(Edit.loaded(s, key), Edit.options(s)), near = (a, b, t = 1e-8) => assert.ok(Math.abs(a - b) <= t * Math.max(1, Math.abs(b)), `${a} should be ${b}`);
 const sheet = () => Edit.blank();
 test('examples are what they say', () => {
-  const want = { simple: 0, gerber: 0, threehinge: 0, truss: 0, continuous: 2, portal: 3, braced: 1, building: 18, bridge: 5, mechanism: -1, corner: 0, block: 84, tower: 5, bridge3: 130, concrete: 12, concretepre: 1, collapse: 3, pushover: 36 };
+  const want = { simple: 0, gerber: 0, threehinge: 0, truss: 0, continuous: 2, portal: 3, braced: 1, building: 18, bridge: 5, mechanism: -1, corner: 0, block: 84, tower: 5, bridge3: 130, concrete: 12, concretepre: 1, collapse: 3, pushover: 36, ground: -1, feet: 84 };
   for (const [k, f] of Object.entries(Edit.EXAMPLES)) { const m = f(); if (m.areas) { assert.equal(['slabs', 'tank', 'beams'].includes(k), true); continue; } const r = solve(m); assert.equal(r.state === 'mechanism' ? -1 : r.degree, want[k], k); if (r.gap !== undefined) assert.ok(r.gap < 1e-9, `${k} ${r.gap}`); }
 });
 test('templates of every size stand up', () => {

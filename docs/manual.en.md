@@ -273,6 +273,16 @@ The **Design check** view paints the perimeter of each column on its slab, witho
 - **Needs links:** those given in Asw/sr, spread up to the outer perimeter in the table.
 - **Too thin:** not even with links. Make the slab thicker or the column larger.
 
+### Foundations
+
+- **Footings:** in **Define > Footings** you type the pressure the ground can take, the friction and the materials. Each support has its type of footing, which you can also choose in the properties of the joint.
+- **Find the size** looks for the smallest square footing that passes with the chosen result. **Find one size for each support** does it for all.
+- **Foundation beams and piles:** in the properties of the bar, under **On the ground**, type the subgrade modulus and the width. The ground pushes but does not pull, so the beam may lift. If the bar is upright it works as a pile with ground at its sides.
+
+The **Design check** view colours each footing, and the **Footings** table gives the pressure, sliding, shear, punching and the steel in each direction. The **Ground** table gives the pressure and the settlement of the beams on the ground.
+
+![A building with its footings, coloured by how much they are used](img/en-zapatas.webp)
+
 ## Solution and report
 
 **Solution** writes out the calculation by hand with the force method and virtual work: the released structure, a diagram for each unknown, δ coefficients, equations and internal forces. You can choose which restraints are released and see that the result stays the same. It is first order, for one load case or combination, not for the envelope.
@@ -333,6 +343,7 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 - There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
 - With slabs or walls there is no second order, buckling, train or solution by hand. The ground also pulls. Slabs are checked for punching at the columns, but not for shear or at the ends of walls.
 - For earthquakes there is no vertical part. With an accelerogram the structure is still elastic: no plastic hinges or dampers (for yielding there is the pushover), and each earthquake moves the ground in one direction only.
+- With bars on the ground there is no buckling, train, pushover or solution by hand. In earthquakes, their forces are given only at the ends of each bar: divide it if it is long. The settlement of footings is not worked out.
 - The pushover does not work with slabs or walls, and pushes in one direction at a time.
 - Outside the pushover, the material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
