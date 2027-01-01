@@ -4,7 +4,7 @@
   'use strict';
   const { Core, Second, Shells } = root.Core && root.Second && root.Shells ? root : { ...require('./core.js'), ...require('./second.js'), ...require('./shells.js') }, { pval } = Core;
   function solve(flat, options = {}, two = null) {
-    const go = (f) => { if (f.areas && f.areas.length) return Shells.solve(f, options); if (f.bars.some((b) => b.ground)) return Second.rested(Core.prepare(f, options), two); let r = Core.analyse(f, options); if (two && r.bars) { const first = r; r = Second.solve(first, two); if (!r.bars) r = { state: 'unstable', degree: first.degree, unknowns: first.unknowns }; r.before = first; } return r; };
+    const go = (f) => { if (f.areas && f.areas.length) return two ? (root.Stable || require('./stable.js').Stable).second(f, options, two) : Shells.solve(f, options); if (f.bars.some((b) => b.ground)) return Second.rested(Core.prepare(f, options), two); let r = Core.analyse(f, options); if (two && r.bars) { const first = r; r = Second.solve(first, two); if (!r.bars) r = { state: 'unstable', degree: first.degree, unknowns: first.unknowns }; r.before = first; } return r; };
     const ties = flat.bars.flatMap((b, i) => (b.only ? [i] : [])); if (!ties.length) return go(flat); const m = Core.prepare(flat, options), slack = new Set(); let r, kept = [], n = 0;
     for (; n < 40; n++) {
       kept = flat.bars.flatMap((_, i) => (slack.has(i) ? [] : [i])); const load = flat.nodes.map((v, i) => m.nodes[i].load.slice()), used = new Set([...kept.flatMap((i) => [flat.bars[i].a, flat.bars[i].b]), ...(flat.areas || []).flatMap((a) => a.nodes)]);
