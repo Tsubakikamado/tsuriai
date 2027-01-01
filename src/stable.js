@@ -30,7 +30,7 @@
   }
   // the structure with its bars cut, solved in first order, and the way back to the one that was drawn
   function finer(flat, options) {
-    const first = Shells.solve(flat, options); if (!first.bars) return { first }; const own = first.mesh.model.nodes.length, n0 = flat.nodes.length; let c = cut(flat, (i) => first.mesh.cuts[i].mine.length === 1), r = Shells.solve(c.flat, options);
+    const first = Shells.meshed(flat, options); if (!first.bars) return { first }; const own = first.mesh.model.nodes.length, n0 = flat.nodes.length; let c = cut(flat, (i) => first.mesh.cuts[i].mine.length === 1), r = Shells.meshed(c.flat, options);
     if (!r.bars || r.mesh.model.nodes.length !== own + c.more) { c = cut(flat, () => false); r = first; } // a bar that lies across a slab without touching its mesh stays whole
     const ofMesh = (l) => l.slice(0, n0).concat(l.slice(n0 + c.more)), whole = (list) => c.from.map((l) => { let x0 = 0; return l.flatMap((i) => { const o = list[i].map((p) => slide(p, x0)); x0 += r.model.bars[i].L; return o; }); });
     return { first, r, from: c.from, ofMesh, whole, n0 };

@@ -26,5 +26,5 @@
     const solve = (b) => { const y = Float64Array.from(order, (o) => b[o]), x = once(y.slice()); for (let k = 0; k < 1; k++) { const e = once(left(y, x)); for (let i = 0; i < n; i++) x[i] += e[i]; } const r = left(y, x); let a = 0, c = 1e-300; for (let i = 0; i < n; i++) { a = Math.max(a, Math.abs(r[i])); c = Math.max(c, Math.abs(y[i])); } solve.off = a / c; const out = new Float64Array(n); for (let i = 0; i < n; i++) out[order[i]] = x[i]; return out; };
     solve.quick = (b) => { const x = once(Float64Array.from(order, (o) => b[o])), out = new Float64Array(n); for (let i = 0; i < n; i++) out[order[i]] = x[i]; return out; }; solve.loose = loose; solve.less = less; solve.filled = Lp[n]; return solve;
   }
-  root.Sparse = { dissect, factor };
+  root.Sparse = { dissect, factor }; (root.Core || require('./core.js').Core).hooks.sparse = root.Sparse;
 })(typeof module === 'object' && module.exports ? module.exports : window);

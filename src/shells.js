@@ -168,7 +168,9 @@
   }
 
   function solve(flat, options = {}) {
-    if (!flat.areas || !flat.areas.length) return Core.analyse(flat, options); const m = Core.prepare(flat, options), x = expand(m, flat.areas); if (x.state !== 'ok') return { state: 'fine', count: x.count, model: m, big: true }; let run = frame(x.model), q = run(x.model), up = new Set(), count = 0; const beds = x.model.nodes.flatMap((n, i) => (n.under ? [i] : [])), before = x.model;
+    if (!flat.areas || !flat.areas.length) return Core.analyse(flat, options); return meshed(flat, options); }
+  function meshed(flat, options = {}) {
+    const m = Core.prepare(flat, options), x = expand(m, flat.areas || []); if (x.state !== 'ok') return { state: 'fine', count: x.count, model: m, big: true }; let run = frame(x.model), q = run(x.model), up = new Set(), count = 0; const beds = x.model.nodes.flatMap((n, i) => (n.under ? [i] : [])), before = x.model;
     // the ground pushes but does not pull: where a slab lifts, its springs go away, and come back if it goes down again
     if (beds.length) for (; count < 30; count++) { let most = 0; for (const i of beds) most = Math.max(most, Math.abs(q.d[i][1])); const next = new Set(beds.filter((i) => q.d[i][1] > 1e-9 * most)); if (next.size === up.size && [...next].every((i) => up.has(i))) break; if (next.size === beds.length) return { state: 'mechanism', loose: 1, motion: null, model: m, mesh: x, big: true }; up = next; x.model = { ...before, base: null, nodes: before.nodes.map((n, i) => (up.has(i) ? { ...n, spring: n.spring.map((v, k) => (k === 1 ? v - n.under : v)), air: true } : n)) }; run = factorise(x.model); q = run(x.model); if (q.off > 1e-6) break; }
     let top = 0; for (const v of q.all) top = Math.max(top, Math.abs(v)); if (q.off > 1e-6 || !(top < 1e4)) return { state: 'mechanism', loose: Math.max(1, run.loose), motion: null, model: m, mesh: x, big: true };
@@ -183,5 +185,5 @@
   }
   // steel (cm²/m) for a moment m (kN·m/m). c: { fcd, fyd (MPa), d (cm, from the compressed face to the bars) }. Infinity when the slab is too thin for it to yield
   function steel(m, c) { const M = Math.abs(m); if (!(M > 0)) return 0; const d = c.d / 100, f = c.fcd * 1e3, y = d - Math.sqrt(Math.max(0, d * d - 2 * M / f)), most = 0.8 * d * 0.0035 / (0.0035 + c.fyd / 2e5); return d * d < 2 * M / f || y > most ? Infinity : f * y / (c.fyd * 1e3) * 1e4; }
-  root.Shells = { hang, placed, topOf, armer, steel, MOST, lazy, solve, finish, expand, frame, forces, fold, rims, mesh, element, axesOf, isFlat, convex, within, NAMES };
+  root.Shells = { hang, placed, topOf, armer, steel, MOST, lazy, solve, meshed, finish, expand, frame, forces, fold, rims, mesh, element, axesOf, isFlat, convex, within, NAMES };
 })(typeof module === 'object' && module.exports ? module.exports : window);
