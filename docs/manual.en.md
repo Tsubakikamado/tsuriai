@@ -315,6 +315,15 @@ The **Design check** view colours each footing, and the **Footings** table gives
 - The last model stays in your browser and is there when you return. Do not rely on that alone: if you clear the browser's data, it is lost.
 - **Copy link** gives an address that holds the whole model. Whoever opens it sees the same. If the model is very large, use **Save**.
 
+### Exchange with BIM programs
+
+- **File > Export IFC (BIM)** saves the structure as IFC4: beams, columns, slabs, walls and footings, each with its section, its material and its storey. Revit, ArchiCAD, Tekla and IFC viewers open it.
+- **File > Import IFC (BIM)** reads the beams, columns, slabs and walls of an IFC2x3 or IFC4 file. As in a BIM model the beams end at the face of the column, it takes them to its axis.
+
+After importing, look at the supports, the hinges and the sections, and add the loads: an IFC does not bring them. What cannot be read is counted in the window before you accept.
+
+The **Quantities** table adds up the pieces, metres, volume, weight and surface of each section.
+
 ## Units and signs
 
 Everything is in metres, kN and °C; sections, in centimetres; profiles and reinforcing bars, in millimetres.

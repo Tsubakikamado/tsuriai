@@ -50,6 +50,8 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Finding sizes** | The lightest steel profiles that pass, with limits for sag and drift if you want them. The bars and links concrete beams need along their length, drawn on them and with a proposal of bars, and their sag and crack width once cracked and with creep. |
 | **Foundations** | Isolated footings at the supports: pressure on the ground, sliding, bending, shear and punching, and the smallest size that passes, found for you. Beams on elastic ground that can lift, solved with their exact equation, and piles with ground at their sides. |
 | **Plastic hinges (pushover)** | Some loads stay and others grow until the structure falls: the loads of a load case, or a sideways push with the shape of the main mode. Hinges open anywhere along the bars, in steel and in concrete, with the axial force counted. You get the order of the hinges, the capacity curve, and the movement an earthquake would ask for (N2 method). Plastic collapse exercises come out exact. |
+| **BIM** | Writes the structure as IFC4, with solids, sections, materials and storeys. Reads beams, columns, slabs and walls from IFC2x3 and IFC4 files, such as those of Revit, and takes the beams to the axes of the columns. |
+| **Quantities** | Pieces, length, volume, weight and surface of every section, slab and footing. |
 | **Report** | A calculation report ready to print: basis, geometry, sections, loads, combinations, spectra and modes, reactions, diagrams, movements, stress and concrete check. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
@@ -93,6 +95,7 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | Response spectrum worked out again with numpy and scipy, 5 buildings of up to 8 storeys, with and without rigid floors: periods, mass, base shear, movements and forces | within 4 parts in 100 000; with rigid floors, 1 part in 10¹² |
 | The coupled equations solved step by step with numpy, without modes, 3 buildings of up to 6 storeys under an accelerogram: the whole history of the roof and the largest forces | movement and forces within 2 parts in 10 000, acceleration within 2 parts in 1000 |
 | Two published end-plate joints worked out by hand (IPE 220 on HEB 140, and 533 × 210 UB on 254 × 254 UC) | moment 0.3 %, stiffness 0.5 %, bolt rows 1 % |
+| IfcOpenShell: the IFC files that are written, against the rules of the schema | no errors |
 | Beams on elastic ground: Hetényi's formulas for a long beam and for a pile pushed at its head, and a stiff block that lifts | 9 digits |
 | Plastic collapse: the formulas of the books, and a linear program (scipy) that looks for the largest load any balanced set of forces can carry, for four steel and concrete frames in 2D and 3D | collapse load within 2 parts in a million |
 | OpenSees, with hinges at the bar ends: the whole push of a two-storey frame | 0.05 % |
@@ -143,6 +146,7 @@ node --test
 | `src/design.js` | the lightest profiles and the steel of beams |
 | `src/joint.js` | bolted steel joints by components |
 | `src/footing.js` | isolated footings |
+| `src/ifc.js` | reads and writes IFC |
 | `src/push.js` | plastic hinges and the capacity curve |
 | `src/quake.js`, `src/record.js` | earthquakes by response spectrum and in time, and accelerograms |
 | `src/dxf.js` | reads DXF drawings |

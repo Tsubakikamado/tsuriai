@@ -315,6 +315,15 @@ La vista **Comprobación** colorea cada zapata y la tabla **Zapatas** da la pres
 - El último modelo se queda en tu navegador y sigue ahí al volver. No cuentes solo con eso: si borras los datos del navegador, se pierde.
 - **Copiar enlace** da una dirección que lleva dentro el modelo entero. Quien la abra lo verá igual. Si el modelo es muy grande, usa **Guardar**.
 
+### Intercambio con programas BIM
+
+- **Archivo > Exportar IFC (BIM)** guarda la estructura en IFC4: vigas, pilares, losas, muros y zapatas, cada uno con su sección, su material y su planta. Lo abren Revit, ArchiCAD, Tekla o los visores de IFC.
+- **Archivo > Importar IFC (BIM)** lee las vigas, los pilares, las losas y los muros de un archivo IFC2x3 o IFC4. Como en un modelo BIM las vigas acaban en la cara del pilar, las lleva hasta su eje.
+
+Después de importar, revisa los apoyos, las articulaciones y las secciones, y añade las cargas: un IFC no las trae. Lo que no se puede leer se cuenta en la ventana antes de aceptar.
+
+La tabla **Mediciones** suma piezas, metros, volumen, peso y superficie de cada sección.
+
 ## Unidades y signos
 
 Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las barras de armado, en milímetros.
