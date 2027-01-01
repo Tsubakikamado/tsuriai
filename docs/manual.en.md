@@ -4,7 +4,7 @@
 
 ## Before you start
 
-Tsuriai works out structures of straight bars, in 2D and 3D: beams, frames and trusses. It runs in the browser. There is nothing to install and your model does not leave your computer.
+Tsuriai works out structures in 2D and 3D: beams, frames, trusses, and buildings with slabs and walls. It runs in the browser. There is nothing to install and your model does not leave your computer.
 
 > **For teaching.** It is for learning and for checking exercises. Do not use it to design structures that will be built.
 
