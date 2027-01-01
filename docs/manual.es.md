@@ -4,7 +4,7 @@
 
 ## Antes de empezar
 
-Tsuriai calcula estructuras de barras rectas, en 2D y en 3D: vigas, pórticos y celosías. Funciona en el navegador. No hay que instalar nada y tu modelo no sale de tu ordenador.
+Tsuriai calcula estructuras en 2D y en 3D: vigas, pórticos, celosías y edificios con losas y muros. Funciona en el navegador. No hay que instalar nada y tu modelo no sale de tu ordenador.
 
 > **Uso docente.** Sirve para aprender y para comprobar ejercicios. No vale para calcular estructuras que se vayan a construir.
 
