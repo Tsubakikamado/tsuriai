@@ -209,6 +209,21 @@ En **En** eliges si se pintan todos, solo las losas, solo los muros o lo selecci
 
 Aparece si algún sismo tiene acelerograma. **Mover** reproduce el terremoto a su velocidad real y la gráfica marca el instante. Elige qué se dibuja: el movimiento o la aceleración de un nudo, o el cortante en la base. **Ir al máximo** salta al peor momento. La tabla **Sismo en el tiempo** tiene los números y se puede guardar en CSV.
 
+**Rótulas plásticas (pushover).**
+
+![Un pórtico empujado hasta el colapso, con las rótulas numeradas y la curva de capacidad](img/es-pushover.webp)
+
+Unas cargas se quedan y otras crecen hasta que la estructura se cae. Se define en **Definir > Rótulas plásticas (pushover)**:
+
+- **Las que se quedan:** una hipótesis o una combinación, por ejemplo las cargas que hay durante un terremoto.
+- **Lo que crece:** las cargas de una hipótesis, o un empuje lateral con la forma del modo principal o proporcional a la masa.
+- **Momento plástico:** sale de los materiales de cada sección y baja con el axil. También puedes escribirlo tú, como en los ejercicios de cálculo plástico.
+- **Comparar con:** con un sismo definido, busca el movimiento que pediría, con el método N2 de la EN 1998-1.
+
+Los círculos son las rótulas, con el orden en que se abren. Cuanto más rojas, más han girado. **Mover** repite el proceso desde el principio y **Ir al máximo** salta a la mayor carga. La tabla **Rótulas plásticas** dice dónde se abre cada una y con qué carga.
+
+Una rótula puede abrirse en cualquier punto de una barra, no solo en sus extremos. El programa no comprueba si la sección puede girar tanto: mira el giro final en la tabla.
+
 **Tablas.** Pulsa una fila y se selecciona su barra o su nudo. **Copiar** la lleva a una hoja de cálculo y **CSV** la guarda.
 
 ## Hormigón y acero
@@ -317,8 +332,9 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 
 - No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
 - Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. El terreno también tira. Las losas se comprueban a punzonamiento en los pilares, pero no a cortante ni en los extremos de los muros.
-- En sismo no hay componente vertical. Con acelerograma, la estructura sigue siendo elástica: no hay rótulas plásticas ni amortiguadores, y cada sismo mueve el suelo en una sola dirección.
-- El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
+- En sismo no hay componente vertical. Con acelerograma, la estructura sigue siendo elástica: no hay rótulas plásticas ni amortiguadores (para plastificar está el pushover), y cada sismo mueve el suelo en una sola dirección.
+- El pushover no vale con losas ni muros, y empuja en una sola dirección cada vez.
+- Fuera del pushover, el material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
 - En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.
 - En acero no comprueba torsión, abolladura del alma por cortante, cargas concentradas ni uniones.

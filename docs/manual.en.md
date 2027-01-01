@@ -209,6 +209,21 @@ In **In** you choose whether to paint all of them, only slabs, only walls or the
 
 It appears if some earthquake has an accelerogram. **Move** plays the earthquake at its real speed and the graph marks the instant. Choose what is drawn: the movement or the acceleration of a joint, or the base shear. **Go to the largest** jumps to the worst moment. The table **Earthquake in time** has the numbers and can be saved as CSV.
 
+**Plastic hinges (pushover).**
+
+![A frame pushed until it falls, with the hinges numbered and the capacity curve](img/en-pushover.webp)
+
+Some loads stay and others grow until the structure falls. You define it in **Define > Plastic hinges (pushover)**:
+
+- **Those that stay:** a load case or a combination, for example the loads that are there during an earthquake.
+- **What grows:** the loads of a load case, or a sideways push with the shape of the main mode or in proportion to the mass.
+- **Plastic moment:** it comes from the materials of each section and drops with the axial force. You can also type it, as in plastic analysis exercises.
+- **Compare with:** if there is an earthquake, it finds the movement it would ask for, with the N2 method of EN 1998-1.
+
+The circles are the hinges, with the order in which they open. The redder, the more they have turned. **Move** repeats the process from the start and **Go to the largest** jumps to the largest load. The table **Plastic hinges** says where each one opens and at what load.
+
+A hinge can open at any point of a bar, not only at its ends. The program does not check whether the section can turn that much: look at the final turn in the table.
+
 **Tables.** Press a row to select its bar or joint. **Copy** takes it to a spreadsheet and **CSV** saves it.
 
 ## Concrete and steel
@@ -317,8 +332,9 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 
 - There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
 - With slabs or walls there is no second order, buckling, train or solution by hand. The ground also pulls. Slabs are checked for punching at the columns, but not for shear or at the ends of walls.
-- For earthquakes there is no vertical part. With an accelerogram the structure is still elastic: no plastic hinges or dampers, and each earthquake moves the ground in one direction only.
-- The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
+- For earthquakes there is no vertical part. With an accelerogram the structure is still elastic: no plastic hinges or dampers (for yielding there is the pushover), and each earthquake moves the ground in one direction only.
+- The pushover does not work with slabs or walls, and pushes in one direction at a time.
+- Outside the pushover, the material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
 - In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.
 - In steel it does not check torsion, shear buckling of the web, concentrated loads or joints.
