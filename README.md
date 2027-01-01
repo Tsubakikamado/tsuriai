@@ -2,7 +2,7 @@
 
 **Structural analysis in 2D and 3D in your browser: frames with the whole solution worked out by hand, and slabs and walls with finite elements.**
 
-![Drawing a frame, copying it in depth and running it in 3D, a building with its stresses in colour on the bars, its deflected shape and its buckling shape, its steel check, a building with slabs and walls, a train crossing a viaduct while its bending moments change, a concrete section that follows the mouse, and the calculation report](docs/tsuriai.gif)
+![Drawing a frame, copying it in depth and running it in 3D, a building with its stresses in colour on the bars, its deflected shape and its buckling shape, its steel check, a building with slabs and walls, the same one shaken by an earthquake, a frame pushed until it falls as its plastic hinges open, a train crossing a viaduct while its bending moments change, a concrete section that follows the mouse, and the calculation report](docs/tsuriai.gif)
 
 ### [Open it in your browser](https://tsubakikamado.github.io/tsuriai/)
 
