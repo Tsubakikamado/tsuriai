@@ -123,6 +123,8 @@ Las defines tú, en la pestaña **Combinaciones**. Un modelo nuevo no trae ningu
 
 **Generar con mis coeficientes** monta muchas de una vez. Di si cada hipótesis es permanente o variable, escribe tus γ y ψ, y elige ELU, ELS característica, frecuente o cuasipermanente. Las casillas vienen vacías y el programa recuerda las tuyas para la próxima. Si pides ELU y ELS a la vez, las de ELS quedan fuera de la envolvente. Si dos cargas no pueden actuar juntas, como el viento de un lado y del otro, dales la misma letra en **Grupo**.
 
+**Sobrecarga alterna**, en la ventana **Hipótesis**, reparte una carga en dos hipótesis, con un vano cargado y el siguiente no, y cambia las placas de una planta a otra. Cada combinación tuya que la tenga pasa a ser tres.
+
 El programa no aplica ninguna norma. Repasa la lista y borra las combinaciones que no tengan sentido.
 
 Arriba, en **Resultados de**, eliges qué hipótesis o combinación estás viendo.

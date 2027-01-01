@@ -112,7 +112,7 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | OpenSees, a slab with hanging beams: movements, reactions and periods | within 0.4 % |
 | Euler: a wall that stands on its own, and a square plate pressed in one direction (buckling); the same wall in second order | within 1 %; the plate, 1.5 % with elements of 1/8 of its side |
 | A strip of slab that lifts from the ground, against the exact beam; the shear of a slab at d from its support | 2 %; the same |
-| OpenSees again, with the script that the program itself writes: 20 examples in 2D and 3D | bars, 6 digits or more; slabs and walls, within 1 % |
+| OpenSees again, with the script that the program itself writes: 20 examples, and 210 random structures with hinges, springs, sloping and sinking supports, rigid floors, temperature and slabs (`compare/random.js`): movements | bars, within 3 parts in a million; with slabs and walls, within 1.5 %, and another shell element |
 | A published punching example ([The Concrete Centre](https://www.concretecentre.com/), 3.4.10): stresses, strength, links and outer perimeter | within 2 % |
 | Itself: 900 random drawings with sloping supports, hinges and every kind of load | both methods agree and all loads balance |
 

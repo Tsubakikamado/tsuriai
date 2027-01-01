@@ -123,6 +123,8 @@ You define them, in the **Combinations** tab. A new model brings none, and until
 
 **Make them with my factors** puts many together at once. Say whether each load case is permanent or variable, write your γ and ψ, and choose ULS, SLS characteristic, frequent or quasi-permanent. The boxes come empty and the program remembers yours for next time. If you ask for ULS and SLS together, the SLS ones stay out of the envelope. If two loads cannot act together, such as wind from one side and from the other, give them the same letter in **Group**.
 
+**Live load on alternate spans**, in the **Load cases** window, shares out a load between two load cases, one span loaded and the next one not, and swaps them from one storey to the next. Each of your combinations that has it becomes three.
+
 The program applies no code. Look through the list and delete the combinations that make no sense.
 
 At the top, **Results for** chooses the load case or combination you are looking at.
