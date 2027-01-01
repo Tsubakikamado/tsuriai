@@ -269,6 +269,16 @@ Above 1, the bar fails the check.
 
 **Choosing the profiles.** In the same window, **Choose the lightest** changes each section for the lightest profile that passes. You can also limit the sag of the bars and the drift of the storeys, and let it look in every series.
 
+### Connections
+
+![An end plate drawn to scale, with what each row of bolts resists](img/en-uniones.webp)
+
+In **Define > Steel connections** there are two types: the **end plate**, which joins a beam to the flange of a column, and the **base plate** at the foot of a column. Add one, put it **On every beam of this section** or **At the foot of every column**, and run.
+
+- **Find the lightest** tries bolts, thicknesses and rows until it finds the one that uses the least steel among those that pass.
+- The window says how much each row of bolts resists and what limits it.
+- The **Connections** table gives the moment and the shear each end resists, its initial stiffness and whether it is rigid, semi-rigid or pinned.
+
 ### Punching
 
 ![The punching perimeters of each column, in colour](img/en-punzonamiento.webp)
@@ -356,4 +366,4 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 - Outside the pushover, the material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
 - In concrete it does not check torsion or sideways shear, and it does not work out prestress losses.
-- In steel it does not check torsion, shear buckling of the web, concentrated loads or joints.
+- In steel it does not check torsion, shear buckling of the web or concentrated loads. Connections are only end plates to the flange of a column and base plates, and their stiffness does not change the analysis.

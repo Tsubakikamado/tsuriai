@@ -133,3 +133,4 @@ svg text { font-family: var(--draw); text-anchor: middle; paint-order: stroke; s
 .block9 { fill: #9aa3ab55; stroke: var(--name); stroke-width: 1.1; } .earth9 { fill: none; stroke: #1f8a4c; stroke-width: 1.2; }
 .fields .acts { flex-wrap: nowrap; align-self: end; margin: 0; }
 .steel9 { fill: #1b6fc233; stroke: #1b6fc2; stroke-width: 1.2; } .steel9.over { fill: #cf412833; stroke: #cf4128; }
+.joint9 { max-width: 100%; height: auto; } .sheet9 { fill: #b9cbe0; stroke: #2b4a6f; stroke-width: 1; } .iron9 { fill: #7d93ad; stroke: #2b4a6f; stroke-width: .8; } .iron9.web9 { fill: #cfdae6; } .bolt9 { fill: #cf4128; stroke: #7d2012; stroke-width: .8; } .up.wide9 { width: 100%; }

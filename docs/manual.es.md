@@ -269,6 +269,16 @@ Por encima de 1, la barra no cumple.
 
 **Elegir los perfiles.** En la misma ventana, **Elegir los más ligeros** cambia cada sección por el perfil más ligero que cumple. Puedes limitar también la flecha de las barras y la deriva de las plantas, y dejar que busque en todas las series.
 
+### Uniones
+
+![Una chapa frontal dibujada a escala, con lo que resiste cada fila de tornillos](img/es-uniones.webp)
+
+En **Definir > Uniones de acero** hay dos tipos: la **chapa frontal**, que une una viga con el ala de un pilar, y la **placa de anclaje** del pie de un pilar. Añade una, ponla **En todas las vigas de esta sección** o **En todos los pies de pilar**, y ejecuta.
+
+- **Buscar la más ligera** prueba tornillos, espesores y filas hasta encontrar la que menos acero gasta de las que cumplen.
+- La ventana dice cuánto resiste cada fila de tornillos y qué la limita.
+- La tabla **Uniones** da el momento y el cortante que resiste cada extremo, su rigidez inicial y si es rígida, semirrígida o articulada.
+
 ### Punzonamiento
 
 ![Los perímetros de punzonamiento de cada pilar, en color](img/es-punzonamiento.webp)
@@ -356,4 +366,4 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 - Fuera del pushover, el material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
 - En hormigón no comprueba torsión ni cortante lateral, y no calcula las pérdidas del pretensado.
-- En acero no comprueba torsión, abolladura del alma por cortante, cargas concentradas ni uniones.
+- En acero no comprueba torsión, abolladura del alma por cortante ni cargas concentradas. Las uniones son solo de chapa frontal al ala del pilar y de placa de anclaje, y su rigidez no cambia el cálculo.
