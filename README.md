@@ -45,6 +45,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Buckling** | Load factor and shape of the first three modes. |
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
 | **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. Light or dark drawing background. |
+| **Earthquakes in time** | Open an **accelerogram** (PEER, ESM, K-NET or plain columns) or make an artificial one that follows your spectrum, and watch the building move at real speed, with the graph of any joint or of the base shear. The largest values join your combinations. |
 | **Report** | A calculation report ready to print: basis, geometry, sections, loads, combinations, spectra and modes, reactions, diagrams, movements, stress and concrete check. |
 | **Is it stable?** | Determinate, indeterminate (and to what degree) or a mechanism. If it is a mechanism, you can see how it moves. |
 
@@ -86,6 +87,7 @@ Moving trains, second order, buckling, vibration and earthquakes use the stiffne
 | An ordinary finite element mesh, 24 pieces in each bar, 14 space frames in second order: movements and moments | within 7 parts in 100 000 |
 | Known formulas: a mass on a cantilever and two equal storeys under a spectrum; a rigid floor on two columns | the same |
 | Response spectrum worked out again with numpy and scipy, 5 buildings of up to 8 storeys, with and without rigid floors: periods, mass, base shear, movements and forces | within 4 parts in 100 000; with rigid floors, 1 part in 10¹² |
+| The coupled equations solved step by step with numpy, without modes, 3 buildings of up to 6 storeys under an accelerogram: the whole history of the roof and the largest forces | movement and forces within 2 parts in 10 000, acceleration within 2 parts in 1000 |
 | Published tables of rolled profiles: plastic moduli and warping constant | within 0.6 % |
 | Two published SOFiSTiK benchmarks (DCE-EN15 and DCE-EN29): critical moment, slendernesses and strengths | within 0.3 % |
 | Known formulas: concrete block of a rectangle, cracked section, prestressed beams of one and two spans | the same |
@@ -106,7 +108,7 @@ In a concrete beam 0.6 m deep, simply supported and with a uniform load, countin
 
 ## What it leaves out
 
-Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part and no accelerograms. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. With slabs or walls: first order only, no buckling, no trains, no shear check of the slabs, punching only at columns, and a ground that also pulls.
+Straight bars, constant section, elastic material, small rotations. Warping in torsion, lateral-torsional buckling and dynamic effects of the train are left out. Moving trains, influence lines and earthquakes are first order. An earthquake has its mass at the joints and moves it only across: no vertical part, and with an accelerogram the structure stays elastic. Rigid floors have no weight and do not bend. Loads and supports act on the axis of the bars. In steel: no torsion, shear buckling, concentrated loads or joints. In concrete: no torsion check, slender columns only in one plane, no crack width, no prestress losses, and shear only in the direction of the depth. With slabs or walls: first order only, no buckling, no trains, no shear check of the slabs, punching only at columns, and a ground that also pulls.
 
 ## Working on it
 
@@ -130,7 +132,7 @@ node --test
 | `src/modes.js` | buckling and vibration |
 | `src/steel.js` | steel bars after EN 1993-1-1 |
 | `src/ties.js` | bars that only pull |
-| `src/quake.js` | earthquakes by response spectrum |
+| `src/quake.js`, `src/record.js` | earthquakes by response spectrum and in time, and accelerograms |
 | `src/dxf.js` | reads DXF drawings |
 | `src/draw.js`, `src/draw3.js` | the drawing, as SVG, in the plane and in space |
 | `src/solid.js` | the solid bars under the drawing, with WebGL and no libraries |

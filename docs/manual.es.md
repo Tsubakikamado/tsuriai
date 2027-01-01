@@ -138,6 +138,14 @@ En **Sismo** añades un terremoto en X o en Z. Cada uno es una hipótesis más.
 - **Excentricidad.** Con forjados rígidos en 3D, gira cada planta con su fuerza por ese tanto por ciento de su ancho. Es la excentricidad accidental.
 - **Suma de modos.** CQC tiene en cuenta que dos modos parecidos van a la vez. SRSS los toma por separado.
 
+**Con un acelerograma.** En **Tipo**, elige **Acelerograma** para calcular el terremoto en el tiempo:
+
+- **Abrir un archivo** lee los de PEER (.AT2), ESM (.ASC) y K-NET. También vale un texto con una columna de aceleraciones, o dos con el tiempo y la aceleración.
+- **Crear uno artificial** genera un registro cuyo espectro sigue el elástico de la EN 1998-1 con tus valores. Cada vez que lo pulsas sale otro distinto.
+- **Multiplicar por** sirve para escalarlo.
+
+A las combinaciones van los máximos de todo el registro. El programa no sabe cuántos registros pide tu norma: añade un sismo por cada uno.
+
 Tras ejecutar, el registro da la masa, el periodo principal y el cortante basal. La tabla **Deriva** da lo que se inclina cada planta, y ya lleva multiplicado el sismo por q. La tabla **Modos del sismo** dice cuánta masa mueve cada modo, y en **Vibración** puedes verlos moverse.
 
 Un sismo da valores máximos sin signo. Por eso cada resultado sale con dos curvas, una sumando el sismo y otra restándolo, y las comprobaciones prueban los signos. En las combinaciones, dale 1 al sismo de una dirección y el coeficiente que quieras al de la otra, por ejemplo 0,3.
@@ -194,6 +202,12 @@ En **En** eliges si se pintan todos, solo las losas, solo los muros o lo selecci
 **Vigas de cuelgue.** Viga y losa trabajan juntas, como una T, así que la viga lleva también tracción. Su flector y su axil son los de la viga sola: compruébala con los dos a la vez. En una viga metálica esto supone que está conectada a la losa.
 
 **Vibración.** Frecuencias propias y sus formas. En **Masa** eliges si cuentan solo las barras o también las cargas de una hipótesis.
+
+**Sismo en el tiempo.**
+
+![Un edificio moviéndose durante un terremoto, con la gráfica de su movimiento](img/es-tiempo.webp)
+
+Aparece si algún sismo tiene acelerograma. **Mover** reproduce el terremoto a su velocidad real y la gráfica marca el instante. Elige qué se dibuja: el movimiento o la aceleración de un nudo, o el cortante en la base. **Ir al máximo** salta al peor momento. La tabla **Sismo en el tiempo** tiene los números y se puede guardar en CSV.
 
 **Tablas.** Pulsa una fila y se selecciona su barra o su nudo. **Copiar** la lleva a una hoja de cálculo y **CSV** la guarda.
 
@@ -303,7 +317,7 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 
 - No hay cables ni barras curvas o de sección variable. Un forjado rígido une los nudos en horizontal, pero no pesa ni flecta.
 - Con losas o muros no hay segundo orden, pandeo, tren ni resolución a mano. El terreno también tira. Las losas se comprueban a punzonamiento en los pilares, pero no a cortante ni en los extremos de los muros.
-- En sismo no hay componente vertical ni cálculo en el tiempo con acelerogramas.
+- En sismo no hay componente vertical. Con acelerograma, la estructura sigue siendo elástica: no hay rótulas plásticas ni amortiguadores, y cada sismo mueve el suelo en una sola dirección.
 - El material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
 - En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.

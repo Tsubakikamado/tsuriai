@@ -138,6 +138,14 @@ In **Earthquake** you add one in X or in Z. Each one is another load case.
 - **Eccentricity.** With rigid floors in 3D, it twists each storey by its force times that part of its width. This is the accidental eccentricity.
 - **Sum of modes.** CQC allows for two similar modes going together. SRSS takes them apart.
 
+**With an accelerogram.** In **Type**, choose **Accelerogram** to work out the earthquake in time:
+
+- **Open a file** reads those from PEER (.AT2), ESM (.ASC) and K-NET. A text with one column of accelerations, or two with time and acceleration, also works.
+- **Make an artificial one** produces a record whose spectrum follows the elastic one of EN 1998-1 with your values. Each time you press it you get a different one.
+- **Multiply by** scales it.
+
+The largest values of the whole record go to the combinations. The program does not know how many records your code asks for: add one earthquake for each.
+
 After running, the log gives the mass, the main period and the base shear. The **Drift** table gives how much each storey leans, with the earthquake already multiplied by q. The table **Earthquake modes** says how much mass each mode moves, and in **Vibration** you can watch them.
 
 An earthquake gives largest values without a sign. That is why each result has two curves, one adding the earthquake and one taking it away, and the checks try the signs. In the combinations, give 1 to the earthquake in one direction and the factor you want to the other, for example 0.3.
@@ -194,6 +202,12 @@ In **In** you choose whether to paint all of them, only slabs, only walls or the
 **Hanging beams.** Beam and slab work together, as a T, so the beam is also in tension. Its moment and axial force are those of the beam alone: check it with both at once. For a steel beam this means that it is connected to the slab.
 
 **Vibration.** Natural frequencies and their shapes. In **Mass** you choose whether only the bars count, or the loads of a load case too.
+
+**Earthquake in time.**
+
+![A building moving during an earthquake, with the graph of its movement](img/en-tiempo.webp)
+
+It appears if some earthquake has an accelerogram. **Move** plays the earthquake at its real speed and the graph marks the instant. Choose what is drawn: the movement or the acceleration of a joint, or the base shear. **Go to the largest** jumps to the worst moment. The table **Earthquake in time** has the numbers and can be saved as CSV.
 
 **Tables.** Press a row to select its bar or joint. **Copy** takes it to a spreadsheet and **CSV** saves it.
 
@@ -303,7 +317,7 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 
 - There are no cables, curved bars or bars of varying section. A rigid floor ties the joints across, but it has no weight and does not bend.
 - With slabs or walls there is no second order, buckling, train or solution by hand. The ground also pulls. Slabs are checked for punching at the columns, but not for shear or at the ends of walls.
-- For earthquakes there is no vertical part and no analysis in time with accelerograms.
+- For earthquakes there is no vertical part. With an accelerogram the structure is still elastic: no plastic hinges or dampers, and each earthquake moves the ground in one direction only.
 - The material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
 - In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.
