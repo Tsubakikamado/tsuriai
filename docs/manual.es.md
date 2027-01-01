@@ -250,6 +250,12 @@ Una rótula puede abrirse en cualquier punto de una barra, no solo en sus extrem
 
 **Pretensado.** Escribe la tensión de los tendones **después de las pérdidas**: el programa no las calcula. Al aceptar se crea la hipótesis **Pretensado (P)**, que añades a tus combinaciones con el coeficiente que quieras. El trazado se da en Propiedades de cada barra: cuánto suben los tendones en los extremos y en el centro. En los diagramas se ven solo los esfuerzos hiperestáticos del pretensado; la comprobación cuenta también los isostáticos.
 
+### Armado de vigas
+
+![Armadura necesaria a lo largo de las vigas de un pórtico de hormigón](img/es-armado.webp)
+
+La vista **Armadura necesaria** dibuja, a lo largo de cada viga, los cm² que hacen falta abajo y arriba. La tabla **Armado de vigas** lo resume por zonas, con una propuesta de barras, los cercos y los mínimos de la norma. Con una sola hipótesis o combinación da también la flecha fisurada y el ancho de fisura de la sección que tienes puesta: elige una combinación de servicio y pon la fluencia en la sección.
+
 ### Acero
 
 En **Definir > Comprobación de acero** escribes γM0, γM1 y el límite elástico de cada sección. **Rellenar con** pone el valor nominal de los aceros S235 a S460. Después, la vista **Comprobación** colorea cada barra y la tabla **Acero** da el detalle:
@@ -260,6 +266,8 @@ En **Definir > Comprobación de acero** escribes γM0, γM1 y el límite elásti
 - **C₁:** vale 1, que queda del lado de la seguridad. Con un flector que cambia mucho a lo largo de la barra puedes subirlo.
 
 Por encima de 1, la barra no cumple.
+
+**Elegir los perfiles.** En la misma ventana, **Elegir los más ligeros** cambia cada sección por el perfil más ligero que cumple. Puedes limitar también la flecha de las barras y la deriva de las plantas, y dejar que busque en todas las series.
 
 ### Punzonamiento
 
@@ -347,5 +355,5 @@ Todo va en metros, kN y °C; las secciones, en centímetros; los perfiles y las 
 - El pushover no vale con losas ni muros, y empuja en una sola dirección cada vez.
 - Fuera del pushover, el material es elástico y los giros, pequeños. No hay flexotorsión ni alabeo en la torsión.
 - No aplica ninguna norma por ti. Comprueba el hormigón y el acero con las leyes de EN 1992-1-1:2004 y EN 1993-1-1:2005, y con tus coeficientes. La madera y el aluminio no se comprueban.
-- En hormigón no comprueba torsión, abertura de fisura ni cortante lateral, y no calcula las pérdidas del pretensado.
+- En hormigón no comprueba torsión ni cortante lateral, y no calcula las pérdidas del pretensado.
 - En acero no comprueba torsión, abolladura del alma por cortante, cargas concentradas ni uniones.

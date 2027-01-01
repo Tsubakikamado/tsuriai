@@ -46,6 +46,7 @@ Many programs give you the diagrams. Tsuriai also shows how to get there: it wri
 | **Vibration** | First four natural frequencies and their shapes, with the mass of the bars or also of the loads. |
 | **Output** | A log of every run: unknowns, equations, total load against total reaction, and how far apart the two methods are. Light or dark drawing background. |
 | **Earthquakes in time** | Open an **accelerogram** (PEER, ESM, K-NET or plain columns) or make an artificial one that follows your spectrum, and watch the building move at real speed, with the graph of any joint or of the base shear. The largest values join your combinations. |
+| **Finding sizes** | The lightest steel profiles that pass, with limits for sag and drift if you want them. The bars and links concrete beams need along their length, drawn on them and with a proposal of bars, and their sag and crack width once cracked and with creep. |
 | **Foundations** | Isolated footings at the supports: pressure on the ground, sliding, bending, shear and punching, and the smallest size that passes, found for you. Beams on elastic ground that can lift, solved with their exact equation, and piles with ground at their sides. |
 | **Plastic hinges (pushover)** | Some loads stay and others grow until the structure falls: the loads of a load case, or a sideways push with the shape of the main mode. Hinges open anywhere along the bars, in steel and in concrete, with the axial force counted. You get the order of the hinges, the capacity curve, and the movement an earthquake would ask for (N2 method). Plastic collapse exercises come out exact. |
 | **Report** | A calculation report ready to print: basis, geometry, sections, loads, combinations, spectra and modes, reactions, diagrams, movements, stress and concrete check. |
@@ -137,6 +138,7 @@ node --test
 | `src/modes.js` | buckling and vibration |
 | `src/steel.js` | steel bars after EN 1993-1-1 |
 | `src/ties.js` | bars that only pull |
+| `src/design.js` | the lightest profiles and the steel of beams |
 | `src/footing.js` | isolated footings |
 | `src/push.js` | plastic hinges and the capacity curve |
 | `src/quake.js`, `src/record.js` | earthquakes by response spectrum and in time, and accelerograms |

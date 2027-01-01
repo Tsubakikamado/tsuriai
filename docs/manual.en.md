@@ -250,6 +250,12 @@ A hinge can open at any point of a bar, not only at its ends. The program does n
 
 **Prestress.** Enter the stress of the tendons **after losses**: the program does not work them out. When you press OK, the load case **Prestress (P)** is made, and you add it to your combinations with the factor you want. The path is set in the properties of each bar: how far the tendons rise at the ends and in the middle. The diagrams show only the prestress forces that come from the restraints; the check also counts the rest.
 
+### Beam steel
+
+![Steel needed along the beams of a concrete frame](img/en-armado.webp)
+
+The view **Steel needed** draws, along each beam, the cm² that are needed at the bottom and at the top. The table **Beam steel** sums it up by zones, with a proposal of bars, the links and the least amounts of the code. With a single load case or combination it also gives the cracked sag and the crack width of the section you have: choose a service combination and set the creep in the section.
+
 ### Steel
 
 In **Define > Steel check** you write γM0, γM1 and the yield strength of each section. **Fill in with** puts in the nominal value of steels S235 to S460. The **Design check** view then colours each bar, and the **Steel** table gives the detail:
@@ -260,6 +266,8 @@ In **Define > Steel check** you write γM0, γM1 and the yield strength of each 
 - **C₁:** it is 1, which is on the safe side. With a moment that changes a lot along the bar you can raise it.
 
 Above 1, the bar fails the check.
+
+**Choosing the profiles.** In the same window, **Choose the lightest** changes each section for the lightest profile that passes. You can also limit the sag of the bars and the drift of the storeys, and let it look in every series.
 
 ### Punching
 
@@ -347,5 +355,5 @@ A number that looks wrong? Open an [issue on GitHub](https://github.com/Tsubakik
 - The pushover does not work with slabs or walls, and pushes in one direction at a time.
 - Outside the pushover, the material is elastic and rotations are small. There is no lateral-torsional buckling, and no warping in torsion.
 - It applies no code for you. Concrete and steel are checked with the laws of EN 1992-1-1:2004 and EN 1993-1-1:2005, and with your factors. Timber and aluminium are not checked.
-- In concrete it does not check torsion, crack width or sideways shear, and it does not work out prestress losses.
+- In concrete it does not check torsion or sideways shear, and it does not work out prestress losses.
 - In steel it does not check torsion, shear buckling of the web, concentrated loads or joints.
